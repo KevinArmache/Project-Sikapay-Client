@@ -19,16 +19,25 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('appli mobile')),
+      appBar: AppBar(title: const Text('Sikapay'), elevation: 18.0),
       body: Center(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
+          children: [
+            Container(
+              margin: const EdgeInsets.all(16.0), // 👈 ici tu mets ton margin
+              child: CircleAvatar(
+                backgroundImage: AssetImage(
+                  'assets/images/logo_sikapay_black.png',
+                ),
+              ),
+            ),
             const Text('You have pushed the button this many times:'),
             Text('$_counter'),
+            const Text('You have pushed the button this many times:'),
           ],
         ),
       ),
+
       floatingActionButton: FloatingActionButton(
         onPressed: _incrementCounter,
         tooltip: 'Increment',
