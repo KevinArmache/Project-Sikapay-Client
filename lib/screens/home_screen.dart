@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/logo_widget.dart';
-// import 'package:getwidget/getwidget.dart';
+import 'package:getwidget/getwidget.dart';
+import "../widgets/custom_info_tile.dart";
 
 class MyHomePage extends StatefulWidget {
   const MyHomePage({super.key});
@@ -14,33 +15,44 @@ class _MyHomePageState extends State<MyHomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Sikapay'), elevation: 18.0),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            // mainAxisSize: MainAxisSize.min, // Prend juste l'espace nécessaire
-            children: const [
-              LogoWidget(radius: 50),
-              SizedBox(height: 16),
-              TitleText(),
-              SizedBox(height: 8),
-              SubtitleText(),
-              SizedBox(height: 16),
-              PaymentInfoText(),
-              SizedBox(height: 8),
-              AdditionalInfoText(),
-              SizedBox(height: 16),
-              Text(
-                "Pourquoi choisir Sikapay ?",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            const LogoWidget(radius: 50),
+            const SizedBox(height: 16),
+            const TitleText(),
+            const SizedBox(height: 8),
+            const SubtitleText(),
+            const SizedBox(height: 16),
+            const PaymentInfoText(),
+            const SizedBox(height: 8),
+            const AdditionalInfoText(),
+            const SizedBox(height: 16),
+            const Text(
+              "Pourquoi choisir Sikapay ?",
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 25,
+                fontWeight: FontWeight.bold,
+                color: Colors.black,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 16),
+            CustomInfoTile(
+              title: "Automatisation complète",
+              subtitle:
+                  "Réception automatique des SMS et envoi des webhooks en temps réel",
+              icon: Icons.electric_bolt,
+            ),
+            const SizedBox(height: 16),
+            CustomInfoTile(
+              title: "Automatisation complète",
+              subtitle:
+                  "Réception automatique des SMS et envoi des webhooks en temps réel",
+              icon: Icons.security,
+            ),
+          ],
         ),
       ),
     );
