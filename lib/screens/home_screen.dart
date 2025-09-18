@@ -47,10 +47,24 @@ class _MyHomePageState extends State<MyHomePage> {
             ),
             const SizedBox(height: 16),
             CustomInfoTile(
-              title: "Automatisation complète",
+              title: "Sécurité renforcée",
               subtitle:
-                  "Réception automatique des SMS et envoi des webhooks en temps réel",
+                  "Double validation : automatique + mannuelle pour eviter les fraudes",
               icon: Icons.security,
+            ),
+            const SizedBox(height: 16),
+            CustomInfoTile(
+              title: "Multi-opérateurs",
+              subtitle:
+                  "Compatible avec M-Pesa, Orange Money, Airtel Money, Afri-Money et plus...",
+              icon: Icons.public,
+            ),
+            const SizedBox(height: 16),
+            CustomInfoTile(
+              title: "Intégration simple",
+              subtitle:
+                  "Compatible avec M-Pesa, Orange Money, Airtel Money, Afri-Money et plus...",
+              icon: Icons.credit_card,
             ),
           ],
         ),
