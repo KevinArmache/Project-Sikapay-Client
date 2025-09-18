@@ -24,11 +24,11 @@ class _MyHomePageState extends State<MyHomePage> {
             const TitleText(),
             const SizedBox(height: 8),
             const SubtitleText(),
-            const SizedBox(height: 16),
+            const SizedBox(height: 32),
             const PaymentInfoText(),
             const SizedBox(height: 8),
             const AdditionalInfoText(),
-            const SizedBox(height: 16),
+            const SizedBox(height: 32),
             const Text(
               "Pourquoi choisir Sikapay ?",
               textAlign: TextAlign.center,
@@ -38,7 +38,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 color: Colors.black,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 32),
             CustomInfoTile(
               title: "Automatisation complète",
               subtitle:
@@ -66,6 +66,17 @@ class _MyHomePageState extends State<MyHomePage> {
                   "Compatible avec M-Pesa, Orange Money, Airtel Money, Afri-Money et plus...",
               icon: Icons.credit_card,
             ),
+            const SizedBox(height: 32),
+            const Text(
+              "Comment ca fonctionne ?",
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 25,
+                fontWeight: FontWeight.bold,
+                color: Colors.black,
+              ),
+            ),
+            const SizedBox(height: 32),
           ],
         ),
       ),
@@ -106,14 +117,28 @@ class PaymentInfoText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text(
-      'Automatisez vos\npaiements avec Sikapay\nM-pesa, Orange Money, Airtel Money, Afri-Money',
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        fontSize: 25,
-        fontWeight: FontWeight.bold,
-        color: Colors.black,
-      ),
+    return Column(
+      children: const [
+        Text(
+          'Automatisez vos\npaiements avec Sikapay',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 25,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
+        // SizedBox(height: 8),
+        Text(
+          'M-Pesa, Orange Money, Airtel Money, Afri-Money',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 25,
+            color: Color(0xFF696769),
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
     );
   }
 }
