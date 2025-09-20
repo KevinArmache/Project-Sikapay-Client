@@ -55,11 +55,11 @@ class MyHomePage extends StatelessWidget {
             ),
             SizedBox(height: 32),
             SectionTitle(title: "Comment ça fonctionne ?"),
-            SizedBox(height: 32),
+            SizedBox(height: 16),
             HowItWorks(
               title: "Réception SMS",
               subtitle:
-                  "Sikapay reçoit automatiquement les SMS de paiement des operateurs.",
+                  "Sikapay reçoit automatiquement les SMS de paiement des operateurs compatibles.",
               number: "1",
             ),
             HowItWorks(
@@ -71,7 +71,7 @@ class MyHomePage extends StatelessWidget {
             HowItWorks(
               title: "Validation utilisateur",
               subtitle:
-                  "L'utilisateur valide sa transaction avec son code de référence unique.",
+                  "L'utilisateur valide sa transaction avec son code de référence unique manuellement.",
               number: "3",
             ),
             HowItWorks(
