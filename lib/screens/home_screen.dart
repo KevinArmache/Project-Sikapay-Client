@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/logo_widget.dart';
 import "../widgets/custom_info_tile.dart";
-import 'package:getwidget/getwidget.dart';
+import '../widgets/how_it_works.dart';
 
 class MyHomePage extends StatelessWidget {
   const MyHomePage({super.key});
@@ -56,7 +56,30 @@ class MyHomePage extends StatelessWidget {
             SizedBox(height: 32),
             SectionTitle(title: "Comment ça fonctionne ?"),
             SizedBox(height: 32),
-            HowItWorks(title: "title", subtitle: "subtitle", number: "12"),
+            HowItWorks(
+              title: "Réception SMS",
+              subtitle:
+                  "Sikapay reçoit automatiquement les SMS de paiement des operateurs.",
+              number: "1",
+            ),
+            HowItWorks(
+              title: "Webhook automatique",
+              subtitle:
+                  "Les données sont automatiquement envoyées à la plateforme via un webhook.",
+              number: "2",
+            ),
+            HowItWorks(
+              title: "Validation utilisateur",
+              subtitle:
+                  "L'utilisateur valide sa transaction avec son code de référence unique.",
+              number: "3",
+            ),
+            HowItWorks(
+              title: "Transaction confirmée",
+              subtitle:
+                  "Le paiement est validé et les jetons sont envoyés au portefeuille de l'utilisateur.",
+              number: "4",
+            ),
           ],
         ),
       ),
@@ -157,38 +180,3 @@ class SectionTitle extends StatelessWidget {
 }
 
 /// Widget titre de section
-class HowItWorks extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final String number;
-  const HowItWorks({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.number,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        GFListTile(
-          avatar: Container(
-            padding: const EdgeInsets.all(2), // espace pour voir la bordure
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Color(0xFF696769), width: 2.0),
-            ),
-            child: GFAvatar(
-              backgroundColor: Colors.white,
-              child: Icon(Icons.favorite, color: Colors.black),
-            ),
-          ),
-          titleText: title,
-          subTitleText: subtitle,
-          icon: Icon(Icons.favorite),
-        ),
-      ],
-    );
-  }
-}
