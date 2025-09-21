@@ -239,7 +239,7 @@ class MyHomePage extends StatelessWidget {
                         MainAxisAlignment.center, // centre texte + icône
                     children: [
                       Text(
-                        "j'ai déjà un compte",
+                        "j'ai déjà un compte ",
                         style: TextStyle(
                           color: Colors.black,
                           fontSize: 18,
