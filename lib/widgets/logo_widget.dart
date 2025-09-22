@@ -7,9 +7,18 @@ class LogoWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CircleAvatar(
-      backgroundImage: const AssetImage('assets/images/logo_sikapay_black.png'),
-      radius: radius,
+    final double size = radius * 2;
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle, // cercle parfait
+        image: const DecorationImage(
+          image: AssetImage('assets/images/logo_sikapay_black.png'),
+          fit: BoxFit.contain, // couvre tout le cercle, style “boule”
+        ),
+      ),
     );
   }
 }
