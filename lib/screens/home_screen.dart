@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../widgets/logo_widget.dart';
-import "../widgets/custom_info_tile.dart";
+import '../widgets/custom_info_tile.dart';
 import '../widgets/how_it_works.dart';
-import "../screens/auth/sign_up_screen.dart";
+import '../screens/auth/sign_up_screen.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 
@@ -14,7 +14,7 @@ class MyHomePage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Sikapay'),
-        elevation: 18.0,
+        elevation: 4.0,
         backgroundColor: AppColors.background,
       ),
       body: Center(
