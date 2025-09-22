@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../widgets/logo_widget.dart';
 import '../../utils/app_spacing.dart';
+import '../../widgets/logo_text.dart';
 
 class MySignUpPage extends StatefulWidget {
   const MySignUpPage({super.key});
@@ -19,7 +20,12 @@ class _MySignUpPageState extends State<MySignUpPage> {
           constraints: const BoxConstraints(maxWidth: 600),
           child: ListView(
             padding: AppSpacing.paddingScreens,
-            children: [const LogoWidget(radius: 50), AppSpacing.medium],
+            children: [
+              const LogoWidget(radius: 50),
+              AppSpacing.medium,
+              const LogoText(),
+              AppSpacing.small,
+            ],
           ),
         ),
       ),

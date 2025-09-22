@@ -5,6 +5,7 @@ import '../widgets/how_it_works.dart';
 import '../screens/auth/sign_up_screen.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
+import '../widgets/logo_text.dart';
 
 class MyHomePage extends StatelessWidget {
   const MyHomePage({super.key});
@@ -25,7 +26,7 @@ class MyHomePage extends StatelessWidget {
             children: [
               const LogoWidget(radius: 50),
               AppSpacing.medium,
-              const TitleText(),
+              const LogoText(),
               AppSpacing.small,
               const SubtitleText(),
               AppSpacing.large,
@@ -220,17 +221,6 @@ class _StatsBlock extends StatelessWidget {
 }
 
 /// Widgets existants :
-class TitleText extends StatelessWidget {
-  const TitleText({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return const Text(
-      'Sikapay',
-      textAlign: TextAlign.center,
-      style: TextStyle(fontSize: 40, fontWeight: FontWeight.bold),
-    );
-  }
-}
 
 class SubtitleText extends StatelessWidget {
   const SubtitleText({super.key});
