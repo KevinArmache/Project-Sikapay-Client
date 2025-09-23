@@ -4,6 +4,9 @@ import '../../utils/app_spacing.dart';
 import '../../widgets/logo_text.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/my_text_field_widget.dart';
+import '../../widgets/my_tile_widget.dart';
+import 'package:flutter/gestures.dart';
+import '../auth/sign_in_screen.dart';
 
 class MySignUpPage extends StatefulWidget {
   const MySignUpPage({super.key});
@@ -55,7 +58,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
                   print('Nom complet: $value');
                 },
               ),
-              AppSpacing.small,
+              AppSpacing.medium,
               MyTextFieldWidget(
                 labelText: 'Adresse e-mail',
                 hintText: 'Entrez votre adresse e-mail',
@@ -65,7 +68,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
                   print('Email: $value');
                 },
               ),
-              AppSpacing.small,
+              AppSpacing.medium,
               // Deuxième champ (par exemple mot de passe)
               MyTextFieldWidget(
                 labelText: 'Mot de passe',
@@ -77,7 +80,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
                   print('Mot de passe: $value');
                 },
               ),
-              AppSpacing.small,
+              AppSpacing.medium,
               MyTextFieldWidget(
                 labelText: 'Confirmer votre mot de passe',
                 hintText: 'Entrez votre mot de passe',
@@ -88,7 +91,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
                   print('Mot de passe: $value');
                 },
               ),
-              AppSpacing.small,
+              AppSpacing.medium,
               MyTextFieldWidget(
                 labelText: 'Numéro de téléphone',
                 hintText: 'Entrez votre numéro de téléphone',
@@ -98,7 +101,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
                   print('Numéro de téléphone: $value');
                 },
               ),
-              AppSpacing.small,
+              AppSpacing.medium,
               // Checkbox avec texte
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -138,6 +141,90 @@ class _MySignUpPageState extends State<MySignUpPage> {
                 controlAffinity: ListTileControlAffinity.leading,
                 // met la checkbox à gauche du texte
               ),
+              AppSpacing.medium,
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const MySignUpPage(),
+                    ),
+                  );
+                },
+                label: const Text(
+                  'Créér mon compte',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                icon: const Icon(
+                  Icons.arrow_forward,
+                  color: AppColors.textcolor,
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  minimumSize: const Size(double.infinity, 50),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              AppSpacing.large,
+              const Text(
+                'Ce que vous obtenez :',
+                style: TextStyle(
+                  fontSize: 16,
+                  // fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              AppSpacing.medium,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  MyTileWidget(text: 'Dashboard de gestion en temps réel'),
+                  AppSpacing.small,
+                  MyTileWidget(text: 'Webhhooks automatisés'),
+                  AppSpacing.small,
+                  MyTileWidget(text: 'Support technique dédié'),
+                  AppSpacing.small,
+                  MyTileWidget(text: 'Intégration simple et rapide'),
+                ],
+              ),
+              AppSpacing.large,
+              Center(
+                child: RichText(
+                  textAlign: TextAlign.center,
+                  text: TextSpan(
+                    style: const TextStyle(fontSize: 14, color: Colors.grey),
+                    children: [
+                      const TextSpan(text: 'Déjà un compte ? '),
+                      TextSpan(
+                        text: 'Se connecter',
+                        style: const TextStyle(
+                          color: Colors.black54,
+                          fontWeight: FontWeight.bold,
+                          decoration: TextDecoration.underline,
+                        ),
+                        recognizer: TapGestureRecognizer()
+                          ..onTap = () {
+                            // Navigation vers la page login
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const MySignInPage(),
+                              ),
+                            );
+                          },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              AppSpacing.medium,
             ],
           ),
         ),
