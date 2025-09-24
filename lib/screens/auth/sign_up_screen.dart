@@ -147,12 +147,12 @@ class _MySignUpPageState extends State<MySignUpPage> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const MySignUpPage(),
+                      builder: (context) => const MySignInPage(),
                     ),
                   );
                 },
                 label: const Text(
-                  'Créér mon compte',
+                  'Créér mon compte ',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
