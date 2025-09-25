@@ -173,7 +173,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
               ),
               AppSpacing.large,
               const Text(
-                'Ce que vous obtenez :',
+                'Ce que vous obtenez : ',
                 style: TextStyle(
                   fontSize: 16,
                   // fontWeight: FontWeight.bold,
