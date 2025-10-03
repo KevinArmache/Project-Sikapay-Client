@@ -6,10 +6,10 @@ import '../../utils/app_colors.dart';
 import '../../widgets/my_text_field_widget.dart';
 import "package:dio/dio.dart";
 import "../../utils/show_snack_bar.dart"; // ✅ import de la fonction globale
-import "../dashboard_screen.dart";
 import "../../utils/secure_storage_service.dart";
 import 'package:flutter/gestures.dart';
 import "../auth/sign_up_screen.dart";
+import '../content/dashboard_screen.dart';
 
 class MySignInPage extends StatefulWidget {
   const MySignInPage({super.key});

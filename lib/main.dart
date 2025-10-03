@@ -1,38 +1,17 @@
-// import "package:flutter/material.dart";
-// import "package:myapp/screens/home_screen.dart";
-
-// void main() {
-//   runApp(const MyApp()); // ✅ corrigé : une seule parenthèse fermante
-// }
-
-// class MyApp extends StatelessWidget {
-//   const MyApp({super.key});
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return MaterialApp(
-//       title: 'Sikapay',
-//       debugShowCheckedModeBanner: false,
-//       theme: ThemeData(primarySwatch: Colors.blue),
-//       home: const MyHomePage(),
-//     );
-//   }
-// }
-
-// // --- IGNORE ---
-
 import "package:flutter/material.dart";
 import "package:myapp/screens/home_screen.dart";
-import "package:myapp/screens/dashboard_screen.dart";
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:myapp/screens/content/historic_screen.dart';
+import 'package:myapp/screens/content/dashboard_screen.dart';
+import 'package:myapp/screens/main_app_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MyApp());
+  runApp(const MyApp(isLoggedIn: false));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, required bool isLoggedIn});
 
   Future<bool> _checkLogin() async {
     const storage = FlutterSecureStorage();
@@ -46,26 +25,31 @@ class MyApp extends StatelessWidget {
       title: 'Sikapay',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(primarySwatch: Colors.blue),
-      home: FutureBuilder<bool>(
-        future: _checkLogin(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Scaffold(
-              body: Center(
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    Colors.black,
-                  ), // 🔹 spinner noir
+      // Route initiale qui gère la redirection
+      initialRoute: '/',
+      routes: {
+        '/': (context) => FutureBuilder<bool>(
+          future: _checkLogin(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Scaffold(
+                body: Center(
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                  ),
                 ),
-              ),
-            );
-          }
-          if (snapshot.hasData && snapshot.data == true) {
-            return const MyDashboardPage();
-          }
-          return const MyHomePage();
-        },
-      ),
+              );
+            }
+            if (snapshot.hasData && snapshot.data == true) {
+              return const MainAppScreen();
+            }
+            return const MyHomePage();
+          },
+        ),
+
+        '/dashboard': (context) => const MyDashboardPage(),
+        '/historic': (context) => const MyHistoricPage(),
+      },
     );
   }
 }
