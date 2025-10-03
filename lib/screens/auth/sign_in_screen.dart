@@ -122,7 +122,7 @@ class _MySignInPageState extends State<MySignInPage> {
               ElevatedButton.icon(
                 onPressed: _submitForm, // 🔹 ici on appelle la méthode
                 label: const Text(
-                  'Créér mon compte ',
+                  'Connectez-vous',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
