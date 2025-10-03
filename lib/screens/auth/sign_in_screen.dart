@@ -6,6 +6,10 @@ import '../../utils/app_colors.dart';
 import '../../widgets/my_text_field_widget.dart';
 import "package:dio/dio.dart";
 import "../../utils/show_snack_bar.dart"; // ✅ import de la fonction globale
+import "../dashboard_screen.dart";
+import "../../utils/secure_storage_service.dart";
+import 'package:flutter/gestures.dart';
+import "../auth/sign_up_screen.dart";
 
 class MySignInPage extends StatefulWidget {
   const MySignInPage({super.key});
@@ -24,6 +28,7 @@ class _MySignInPageState extends State<MySignInPage> {
 
     // ✅ Vérification des champs
     if (email.isEmpty || password.isEmpty) {
+      if (!mounted) return;
       showSnackBar(context, "Veuillez remplir tous les champs");
       return;
     }
@@ -33,28 +38,26 @@ class _MySignInPageState extends State<MySignInPage> {
     try {
       final response = await dio.post(
         'http://10.0.2.2:3000/api/users/signin',
-        data: {
-          "email": email, // 🔹 utilise les valeurs déjà "trim"
-          "password": password,
-        },
+        data: {"email": email, "password": password},
       );
 
+      // ✅ Vérifie que le widget est toujours monté après l’attente
       if (!mounted) return;
-
-      // ✅ Vérifie si le backend renvoie un token
+      print(response.statusCode);
       if (response.statusCode == 200 && response.data["token"] != null) {
         final token = response.data["token"];
 
-        // 🔒 Sauvegarder le token (ex: flutter_secure_storage)
-        // await saveToken(token);
+        // 🔒 Sauvegarde du token
+        await SecureStorageService.saveToken(token);
 
+        // ✅ Re-check après async gap
+        if (!mounted) return;
         showSnackBar(context, "Connexion réussie ✅");
 
-        // 🔹 Redirige vers la page d'accueil (exemple)
-        // Navigator.pushReplacement(
-        //   context,
-        //   MaterialPageRoute(builder: (context) => const HomePage()),
-        // );
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (context) => const MyDashboardPage()),
+          (Route<dynamic> route) => false,
+        );
       } else {
         showSnackBar(context, "Identifiants incorrects ❌");
       }
@@ -66,6 +69,7 @@ class _MySignInPageState extends State<MySignInPage> {
       );
     } catch (e) {
       if (!mounted) return;
+      print(e);
       showSnackBar(context, "Une erreur est survenue : $e");
     }
   }
@@ -114,7 +118,7 @@ class _MySignInPageState extends State<MySignInPage> {
                 labelText: 'Mot de passe',
                 hintText: 'Entrez votre mot de passe',
                 prefixIcon: Icons.lock,
-                keyboardType: TextInputType.visiblePassword,
+                keyboardType: TextInputType.text,
                 obscureText: true,
                 controller: _passwordController,
               ),
@@ -141,6 +145,39 @@ class _MySignInPageState extends State<MySignInPage> {
                   ),
                 ),
               ),
+              AppSpacing.large,
+              Center(
+                child: RichText(
+                  textAlign: TextAlign.center,
+                  text: TextSpan(
+                    style: const TextStyle(fontSize: 14, color: Colors.grey),
+                    children: [
+                      const TextSpan(text: 'Pas de compte ? '),
+                      TextSpan(
+                        text: "S'inscrire",
+                        style: const TextStyle(
+                          color: Colors.black54,
+                          fontWeight: FontWeight.bold,
+                          decoration: TextDecoration.underline,
+                        ),
+                        recognizer: TapGestureRecognizer()
+                          ..onTap = () {
+                            // Navigation vers la page login
+                            Navigator.pushAndRemoveUntil(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const MySignUpPage(),
+                              ),
+                              (route) =>
+                                  false, // supprime toutes les pages précédentes
+                            );
+                          },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              AppSpacing.medium,
             ],
           ),
         ),

@@ -6,7 +6,12 @@ class MyDashboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Dashboard')),
+      appBar: AppBar(
+        title: const Text('Dashboard'),
+        automaticallyImplyLeading: false,
+        leading: null, // 🔥 force la suppression
+      ),
+
       body: const Center(child: Text('Welcome to the Dashboard!')),
     );
   }

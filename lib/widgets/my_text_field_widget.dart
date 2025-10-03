@@ -1,28 +1,13 @@
 import 'package:flutter/material.dart';
 
-class MyTextFieldWidget extends StatelessWidget {
-  /// Texte du label
+class MyTextFieldWidget extends StatefulWidget {
   final String labelText;
-
-  /// Texte d'indication (hint)
   final String hintText;
-
-  /// Icône au début du champ
   final IconData? prefixIcon;
-
-  /// Type de clavier (email, text, number, etc.)
   final TextInputType keyboardType;
-
-  /// Callback quand le texte change
   final ValueChanged<String>? onChanged;
-
-  /// Contrôleur optionnel
   final TextEditingController? controller;
-
-  /// Bordure du champ
   final OutlineInputBorder? border;
-
-  /// Champ masqué (mot de passe)
   final bool obscureText;
 
   const MyTextFieldWidget({
@@ -38,20 +23,45 @@ class MyTextFieldWidget extends StatelessWidget {
   });
 
   @override
+  State<MyTextFieldWidget> createState() => _MyTextFieldWidgetState();
+}
+
+class _MyTextFieldWidgetState extends State<MyTextFieldWidget> {
+  late bool _obscureText;
+
+  @override
+  void initState() {
+    super.initState();
+    _obscureText = widget.obscureText;
+  }
+
+  @override
   Widget build(BuildContext context) {
     return TextField(
-      controller: controller,
-      keyboardType: keyboardType,
-      obscureText: obscureText,
+      controller: widget.controller,
+      keyboardType: widget.keyboardType,
+      obscureText: _obscureText,
       decoration: InputDecoration(
-        labelText: labelText,
-        hintText: hintText,
+        labelText: widget.labelText,
+        hintText: widget.hintText,
         border:
-            border ??
+            widget.border ??
             OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
+        prefixIcon: widget.prefixIcon != null ? Icon(widget.prefixIcon) : null,
+        suffixIcon: widget.obscureText
+            ? IconButton(
+                icon: Icon(
+                  _obscureText ? Icons.visibility_off : Icons.visibility,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _obscureText = !_obscureText;
+                  });
+                },
+              )
+            : null,
       ),
-      onChanged: onChanged,
+      onChanged: widget.onChanged,
     );
   }
 }

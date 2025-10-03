@@ -152,7 +152,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
                 labelText: 'Mot de passe',
                 hintText: 'Entrez votre mot de passe',
                 prefixIcon: Icons.lock,
-                keyboardType: TextInputType.visiblePassword,
+                keyboardType: TextInputType.text,
                 obscureText: true,
                 controller: _passwordController,
               ),
@@ -161,7 +161,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
                 labelText: 'Confirmer votre mot de passe',
                 hintText: 'Entrez votre mot de passe',
                 prefixIcon: Icons.lock,
-                keyboardType: TextInputType.visiblePassword,
+                keyboardType: TextInputType.text,
                 obscureText: true,
                 controller: _confirmPasswordController,
               ),
@@ -277,11 +277,13 @@ class _MySignUpPageState extends State<MySignUpPage> {
                         recognizer: TapGestureRecognizer()
                           ..onTap = () {
                             // Navigation vers la page login
-                            Navigator.push(
+                            Navigator.pushAndRemoveUntil(
                               context,
                               MaterialPageRoute(
                                 builder: (context) => const MySignInPage(),
                               ),
+                              (route) =>
+                                  false, // supprime toutes les pages précédentes
                             );
                           },
                       ),
