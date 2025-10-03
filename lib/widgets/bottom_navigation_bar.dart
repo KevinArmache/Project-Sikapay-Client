@@ -23,7 +23,7 @@ class _GFBottomNavBarState extends State<GFBottomNavBar>
   @override
   void initState() {
     super.initState();
-    tabController = TabController(length: 2, vsync: this);
+    tabController = TabController(length: 4, vsync: this);
     tabController.addListener(_handleTabSelection);
   }
 
@@ -51,21 +51,29 @@ class _GFBottomNavBarState extends State<GFBottomNavBar>
   @override
   Widget build(BuildContext context) {
     return GFTabBar(
-      length: 2,
+      length: 4,
       controller: tabController,
       tabBarHeight: 60,
-      tabBarColor: GFColors.DARK,
-      labelColor: GFColors.SUCCESS,
-      unselectedLabelColor: GFColors.WHITE,
+      tabBarColor: GFColors.TRANSPARENT,
+      labelColor: GFColors.BLACK,
+      unselectedLabelColor: GFColors.NEUTRAL,
       indicatorColor: Colors.transparent,
       tabs: [
         Tab(
-          icon: Icon(Icons.home),
-          child: Text("Dashboard", style: TextStyle(fontSize: 12)),
+          icon: Icon(Icons.space_dashboard),
+          child: Text("Accueil", style: TextStyle(fontSize: 12)),
         ),
         Tab(
           icon: Icon(Icons.history),
           child: Text("Historique", style: TextStyle(fontSize: 12)),
+        ),
+        Tab(
+          icon: Icon(Icons.webhook),
+          child: Text("Webhooks", style: TextStyle(fontSize: 12)),
+        ),
+        Tab(
+          icon: Icon(Icons.sms),
+          child: Text("Messages", style: TextStyle(fontSize: 12)),
         ),
       ],
     );

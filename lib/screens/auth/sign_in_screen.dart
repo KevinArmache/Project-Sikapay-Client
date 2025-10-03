@@ -43,7 +43,7 @@ class _MySignInPageState extends State<MySignInPage> {
 
       // ✅ Vérifie que le widget est toujours monté après l’attente
       if (!mounted) return;
-      print(response.statusCode);
+
       if (response.statusCode == 200 && response.data["token"] != null) {
         final token = response.data["token"];
 
@@ -69,7 +69,7 @@ class _MySignInPageState extends State<MySignInPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      print(e);
+
       showSnackBar(context, "Une erreur est survenue : $e");
     }
   }

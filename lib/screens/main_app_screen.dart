@@ -3,6 +3,8 @@ import 'package:myapp/widgets/bottom_navigation_bar.dart';
 import '../widgets/app_bar.dart';
 import 'content/historic_screen.dart';
 import 'content/dashboard_screen.dart';
+import 'content/webhook_screen.dart';
+import 'content/message_screen.dart';
 
 class MainAppScreen extends StatefulWidget {
   const MainAppScreen({super.key});
@@ -18,6 +20,8 @@ class _MainAppScreenState extends State<MainAppScreen> {
   final List<Widget> _pages = [
     const MyDashboardPage(), // Page 0 - Dashboard
     const MyHistoricPage(), // Page 1 - Historique
+    const MyWebhookPage(), // Page 2 - Webhooks
+    const MyMessagePage(), // Page 3 - Messages
   ];
 
   void _onTabTapped(int index) {
