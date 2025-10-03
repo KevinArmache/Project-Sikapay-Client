@@ -7,6 +7,8 @@ import '../../widgets/my_text_field_widget.dart';
 import '../../widgets/my_tile_widget.dart';
 import 'package:flutter/gestures.dart';
 import '../auth/sign_in_screen.dart';
+import 'package:dio/dio.dart'; // 🔹 pour les requêtes HTTP
+import '../../utils/show_snack_bar.dart'; // ✅ import de la fonction globale
 
 class MySignUpPage extends StatefulWidget {
   const MySignUpPage({super.key});
@@ -17,6 +19,86 @@ class MySignUpPage extends StatefulWidget {
 
 class _MySignUpPageState extends State<MySignUpPage> {
   bool isChecked = false; // ✅ l’état est ici, pas dans le widget
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  final _phoneController = TextEditingController();
+
+  // ✅ Validation locale du formulaire
+  bool _validateForm() {
+    if (!isChecked) {
+      showSnackBar(context, "Veuillez accepter les conditions");
+      return false;
+    }
+
+    if (_nameController.text.isEmpty ||
+        _emailController.text.isEmpty ||
+        _passwordController.text.isEmpty ||
+        _confirmPasswordController.text.isEmpty ||
+        _phoneController.text.isEmpty) {
+      showSnackBar(context, "Veuillez remplir tous les champs");
+      return false;
+    }
+
+    if (_passwordController.text != _confirmPasswordController.text) {
+      showSnackBar(context, "Les mots de passe ne correspondent pas");
+      return false;
+    }
+
+    return true;
+  }
+
+  // ✅ Méthode principale
+  Future<void> _submitForm() async {
+    if (!_validateForm()) return;
+
+    final dio = Dio();
+
+    try {
+      final response = await dio.post(
+        'http://10.0.2.2:3000/api/users/signup',
+        data: {
+          "name": _nameController.text,
+          "email": _emailController.text,
+          "password": _passwordController.text,
+          "confirm_password": _confirmPasswordController.text,
+          "phone": _phoneController.text,
+        },
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 201) {
+        showSnackBar(context, "Inscription réussie");
+
+        // Redirection vers login
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MySignInPage()),
+        );
+      } else {
+        showSnackBar(
+          context,
+          "Erreur : ${response.statusMessage ?? 'inconnue'}",
+        );
+      }
+    } catch (err, stackTrace) {
+      debugPrint('Erreur lors du POST: $err');
+      debugPrintStack(stackTrace: stackTrace);
+
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: err,
+          stack: stackTrace,
+          library: 'HTTP POST',
+          context: ErrorDescription('during signup POST request'),
+        ),
+      );
+
+      showSnackBar(context, "Une erreur est survenue : $err");
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,9 +136,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
                 hintText: 'Entrez votre nom complet',
                 prefixIcon: Icons.person,
                 keyboardType: TextInputType.name,
-                onChanged: (value) {
-                  print('Nom complet: $value');
-                },
+                controller: _nameController, // 🔹 ajout du controller
               ),
               AppSpacing.medium,
               MyTextFieldWidget(
@@ -64,9 +144,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
                 hintText: 'Entrez votre adresse e-mail',
                 prefixIcon: Icons.email,
                 keyboardType: TextInputType.emailAddress,
-                onChanged: (value) {
-                  print('Email: $value');
-                },
+                controller: _emailController,
               ),
               AppSpacing.medium,
               // Deuxième champ (par exemple mot de passe)
@@ -76,9 +154,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
                 prefixIcon: Icons.lock,
                 keyboardType: TextInputType.visiblePassword,
                 obscureText: true,
-                onChanged: (value) {
-                  print('Mot de passe: $value');
-                },
+                controller: _passwordController,
               ),
               AppSpacing.medium,
               MyTextFieldWidget(
@@ -87,9 +163,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
                 prefixIcon: Icons.lock,
                 keyboardType: TextInputType.visiblePassword,
                 obscureText: true,
-                onChanged: (value) {
-                  print('Mot de passe: $value');
-                },
+                controller: _confirmPasswordController,
               ),
               AppSpacing.medium,
               MyTextFieldWidget(
@@ -97,9 +171,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
                 hintText: 'Entrez votre numéro de téléphone',
                 prefixIcon: Icons.phone,
                 keyboardType: TextInputType.phone,
-                onChanged: (value) {
-                  print('Numéro de téléphone: $value');
-                },
+                controller: _phoneController,
               ),
               AppSpacing.medium,
               // Checkbox avec texte
@@ -143,14 +215,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
               ),
               AppSpacing.medium,
               ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const MySignInPage(),
-                    ),
-                  );
-                },
+                onPressed: _submitForm, // 🔹 ici on appelle la méthode
                 label: const Text(
                   'Créér mon compte ',
                   style: TextStyle(

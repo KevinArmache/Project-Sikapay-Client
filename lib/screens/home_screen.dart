@@ -3,6 +3,7 @@ import '../widgets/logo_widget.dart';
 import '../widgets/custom_info_tile.dart';
 import '../widgets/how_it_works.dart';
 import '../screens/auth/sign_up_screen.dart';
+import '../screens/auth/sign_in_screen.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../widgets/logo_text.dart';
@@ -125,7 +126,12 @@ class MyHomePage extends StatelessWidget {
               AppSpacing.medium,
               OutlinedButton(
                 onPressed: () {
-                  // Action du bouton "J'ai déjà un compte"
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const MySignInPage(),
+                    ),
+                  );
                 },
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: AppColors.primary),
