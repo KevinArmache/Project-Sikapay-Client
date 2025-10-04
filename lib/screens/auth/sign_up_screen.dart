@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../widgets/logo_widget.dart';
+import 'widgets/logo_widget.dart';
 import '../../utils/app_spacing.dart';
-import '../../widgets/logo_text.dart';
+import 'widgets/logo_text.dart';
 import '../../utils/app_colors.dart';
-import '../../widgets/my_text_field_widget.dart';
-import '../../widgets/my_tile_widget.dart';
+import 'widgets/my_text_field_widget.dart';
+import 'widgets/my_tile_widget.dart';
 import 'package:flutter/gestures.dart';
 import '../auth/sign_in_screen.dart';
 import 'package:dio/dio.dart'; // 🔹 pour les requêtes HTTP

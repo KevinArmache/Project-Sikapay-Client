@@ -59,7 +59,10 @@ Widget _buildCard({
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.black.withOpacity(0.1), width: 1),
+          border: Border.all(
+            color: Colors.black.withValues(alpha: 0.1),
+            width: 1,
+          ),
         ),
         padding: const EdgeInsets.all(14),
         child: Column(

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../widgets/logo_widget.dart';
+import '../screens/auth/widgets/logo_widget.dart';
 
 class MyAppBar extends StatelessWidget implements PreferredSizeWidget {
   const MyAppBar({super.key});

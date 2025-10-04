@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:myapp/widgets/bottom_navigation_bar.dart';
-import '../widgets/app_bar.dart';
-import 'content/historic_screen.dart';
-import 'content/dashboard_screen.dart';
-import 'content/webhook_screen.dart';
-import 'content/message_screen.dart';
+import 'app_bar.dart';
+import '../screens/historic/historic_screen.dart';
+import '../screens/dashboard/dashboard_screen.dart';
+import '../screens/content/webhook_screen.dart';
+import '../screens/content/message_screen.dart';
 
 class MainAppScreen extends StatefulWidget {
   const MainAppScreen({super.key});

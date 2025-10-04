@@ -1,9 +1,8 @@
 import "package:flutter/material.dart";
 import "package:myapp/screens/home_screen.dart";
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:myapp/screens/content/historic_screen.dart';
-import 'package:myapp/screens/content/dashboard_screen.dart';
-import 'package:myapp/screens/main_app_screen.dart';
+import 'package:myapp/screens/dashboard/dashboard_screen.dart';
+import 'package:myapp/widgets/main_app_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

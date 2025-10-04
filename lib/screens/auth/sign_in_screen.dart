@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:myapp/widgets/logo_widget.dart';
+import 'package:myapp/screens/auth/widgets/logo_widget.dart';
 import '../../utils/app_spacing.dart';
-import '../../widgets/logo_text.dart';
+import 'widgets/logo_text.dart';
 import '../../utils/app_colors.dart';
-import '../../widgets/my_text_field_widget.dart';
+import 'widgets/my_text_field_widget.dart';
 import "package:dio/dio.dart";
 import "../../utils/show_snack_bar.dart"; // ✅ import de la fonction globale
 import "../../utils/secure_storage_service.dart";
 import 'package:flutter/gestures.dart';
 import "../auth/sign_up_screen.dart";
-import '../content/dashboard_screen.dart';
+import '../dashboard/dashboard_screen.dart';
 
 class MySignInPage extends StatefulWidget {
   const MySignInPage({super.key});

@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:myapp/widgets/four_boutons_grid.dart';
+import 'package:myapp/screens/dashboard/four_boutons_grid.dart';
 import '../../utils/app_spacing.dart';
 
 class MyDashboardPage extends StatelessWidget {
@@ -94,12 +94,12 @@ class MyDashboardPage extends StatelessWidget {
                   color: Colors.transparent,
                   borderRadius: BorderRadius.circular(8.0),
                   border: Border.all(
-                    color: Colors.grey.withOpacity(0.2),
+                    color: Colors.grey.withValues(alpha: 0.2),
                     width: 2,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey.withOpacity(0.1),
+                      color: Colors.grey.withValues(alpha: 0.1),
                       spreadRadius: 1,
                       blurRadius: 5,
                       offset: Offset(0, 3),

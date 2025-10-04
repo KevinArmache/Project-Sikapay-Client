@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import '../widgets/logo_widget.dart';
-import '../widgets/custom_info_tile.dart';
-import '../widgets/how_it_works.dart';
+import 'auth/widgets/logo_widget.dart';
+import 'auth/widgets/custom_info_tile.dart';
+import 'auth/widgets/how_it_works.dart';
 import '../screens/auth/sign_up_screen.dart';
 import '../screens/auth/sign_in_screen.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
-import '../widgets/logo_text.dart';
+import 'auth/widgets/logo_text.dart';
 
 class MyHomePage extends StatelessWidget {
   const MyHomePage({super.key});
