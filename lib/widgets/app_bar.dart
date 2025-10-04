@@ -35,7 +35,7 @@ class MyAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
               SizedBox(height: 2), // Espace entre le titre et le sous-titre
               Text(
-                'Bonjour Kevin Armache', // Exemple de sous-titre
+                'Bienvenue sur la platefomre', // Exemple de sous-titre
                 style: TextStyle(
                   color: Colors.grey[600],
                   fontSize: 14,

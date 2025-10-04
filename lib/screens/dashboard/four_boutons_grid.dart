@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-// adapte le chemin si nécessaire
+import 'package:flutter/material.dart'; // adapte le chemin si nécessaire
 import '../utils/app_spacing.dart';
 
 class FourButtonsGrid extends StatelessWidget {
@@ -13,7 +12,6 @@ class FourButtonsGrid extends StatelessWidget {
       shrinkWrap: true,
       crossAxisCount: 2, // 2 colonnes → 2 en haut, 2 en bas
       crossAxisSpacing: 16,
-      physics: NeverScrollableScrollPhysics(),
       mainAxisSpacing: 16,
       childAspectRatio: 2, // carré (largeur = hauteur)
       // padding: const EdgeInsets.all(12),
@@ -24,7 +22,7 @@ class FourButtonsGrid extends StatelessWidget {
           "Validation",
           Colors.black,
           Colors.white,
-          0, // Index pour Historique
+          1, // Index pour Historique
         ),
         _buildButton(
           context,
@@ -37,10 +35,10 @@ class FourButtonsGrid extends StatelessWidget {
         _buildButton(
           context,
           Icons.credit_card,
-          "Webhooks",
+          "Transactions",
           Colors.transparent,
           Colors.black,
-          2, // Index pour Historique (ou créer une nouvelle page)
+          1, // Index pour Historique (ou créer une nouvelle page)
         ),
         _buildButton(
           context,
@@ -69,11 +67,11 @@ class FourButtonsGrid extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
+          // Changer l'index de la bottom navigation
           if (onTabChanged != null) {
-            onTabChanged!(targetIndex); // directement, c'est sûr ici
+            onTabChanged!(targetIndex);
           }
         },
-
         child: Container(
           // la couleur de fond est sur Material, ici on gère seulement la bordure et le padding
           decoration: BoxDecoration(

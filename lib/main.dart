@@ -48,7 +48,6 @@ class MyApp extends StatelessWidget {
         ),
 
         '/dashboard': (context) => const MyDashboardPage(),
-        '/historic': (context) => const MyHistoricPage(),
       },
     );
   }

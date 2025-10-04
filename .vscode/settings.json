@@ -1,4 +1,5 @@
 {
   "IDX.agenticWorkspace": true,
-  "editor.overtypeMode": false
+  "editor.overtypeMode": false,
+  "CodeGPT.apiKey": "Ollama"
 }

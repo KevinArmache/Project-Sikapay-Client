@@ -36,7 +36,10 @@ class _MainAppScreenState extends State<MainAppScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: MyAppBar(),
-      body: _pages[_currentIndex], // Le contenu change selon l'onglet
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _pages,
+      ), // Le contenu change selon l'onglet
       bottomNavigationBar: GFBottomNavBar(
         currentIndex: _currentIndex,
         onTabChanged: _onTabTapped,
