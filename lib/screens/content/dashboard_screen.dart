@@ -16,8 +16,13 @@ class MyDashboardPage extends StatelessWidget {
         child: ListView(
           padding: EdgeInsets.all(16.0),
           children: [
+            const Text(
+              'Tableau de bord',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
+            AppSpacing.medium,
             Container(
-              padding: EdgeInsets.all(24.0),
+              padding: EdgeInsets.all(28.0),
               decoration: BoxDecoration(
                 color: Colors.black,
                 borderRadius: BorderRadius.circular(8.0),
