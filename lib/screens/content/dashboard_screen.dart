@@ -5,7 +5,9 @@ import 'package:myapp/widgets/four_boutons_grid.dart';
 import '../../utils/app_spacing.dart';
 
 class MyDashboardPage extends StatelessWidget {
-  const MyDashboardPage({super.key});
+  final Function(int)? onTabChanged;
+
+  const MyDashboardPage({super.key, this.onTabChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +40,7 @@ class MyDashboardPage extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.start,
                     children: [
                       Text(
-                        '687 500 FC',
+                        '32 687 500 FC',
                         style: TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.bold,
@@ -74,7 +76,7 @@ class MyDashboardPage extends StatelessWidget {
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             AppSpacing.medium,
-            const FourButtonsGrid(),
+            FourButtonsGrid(onTabChanged: onTabChanged),
             AppSpacing.large,
             const Text(
               'Transactions récentes',

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import '../screens/content/historic_screen.dart'; // adapte le chemin si nécessaire
+// adapte le chemin si nécessaire
 import '../utils/app_spacing.dart';
 
 class FourButtonsGrid extends StatelessWidget {
-  const FourButtonsGrid({super.key});
+  final Function(int)? onTabChanged;
+
+  const FourButtonsGrid({super.key, this.onTabChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -11,6 +13,7 @@ class FourButtonsGrid extends StatelessWidget {
       shrinkWrap: true,
       crossAxisCount: 2, // 2 colonnes → 2 en haut, 2 en bas
       crossAxisSpacing: 16,
+      physics: NeverScrollableScrollPhysics(),
       mainAxisSpacing: 16,
       childAspectRatio: 2, // carré (largeur = hauteur)
       // padding: const EdgeInsets.all(12),
@@ -21,7 +24,7 @@ class FourButtonsGrid extends StatelessWidget {
           "Validation",
           Colors.black,
           Colors.white,
-          const MyHistoricPage(),
+          0, // Index pour Historique
         ),
         _buildButton(
           context,
@@ -29,15 +32,15 @@ class FourButtonsGrid extends StatelessWidget {
           "Historique",
           Colors.transparent,
           Colors.black,
-          const MyHistoricPage(),
+          1, // Index pour Historique
         ),
         _buildButton(
           context,
           Icons.credit_card,
-          "Transactions",
+          "Webhooks",
           Colors.transparent,
           Colors.black,
-          const MyHistoricPage(),
+          2, // Index pour Historique (ou créer une nouvelle page)
         ),
         _buildButton(
           context,
@@ -45,7 +48,7 @@ class FourButtonsGrid extends StatelessWidget {
           "Messagerie",
           Colors.transparent,
           Colors.black,
-          const MyHistoricPage(),
+          3, // Index pour Messages
         ),
       ],
     );
@@ -57,7 +60,7 @@ class FourButtonsGrid extends StatelessWidget {
     String label,
     Color bgColor,
     Color textColor,
-    Widget page,
+    int targetIndex,
   ) {
     return Material(
       color:
@@ -66,12 +69,11 @@ class FourButtonsGrid extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
-          // navigation vers la page fournie
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => page),
-          );
+          if (onTabChanged != null) {
+            onTabChanged!(targetIndex); // directement, c'est sûr ici
+          }
         },
+
         child: Container(
           // la couleur de fond est sur Material, ici on gère seulement la bordure et le padding
           decoration: BoxDecoration(
