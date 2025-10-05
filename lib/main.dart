@@ -1,22 +1,25 @@
-import "package:flutter/material.dart";
-import "package:myapp/screens/home_screen.dart";
+import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:myapp/screens/home_screen.dart';
 import 'package:myapp/screens/dashboard/dashboard_screen.dart';
 import 'package:myapp/widgets/main_app_screen.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MyApp(isLoggedIn: false));
+
+  const storage = FlutterSecureStorage();
+  final token = await storage.read(key: "auth_token");
+
+  // ✅ Garantir que c'est bien un bool
+  final bool isLoggedIn = token != null ? true : false;
+
+  runApp(MyApp(isLoggedIn: isLoggedIn));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key, required bool isLoggedIn});
+  final bool isLoggedIn;
 
-  Future<bool> _checkLogin() async {
-    const storage = FlutterSecureStorage();
-    final token = await storage.read(key: "auth_token");
-    return token != null;
-  }
+  const MyApp({super.key, required this.isLoggedIn});
 
   @override
   Widget build(BuildContext context) {
@@ -24,30 +27,8 @@ class MyApp extends StatelessWidget {
       title: 'Sikapay',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(primarySwatch: Colors.blue),
-      // Route initiale qui gère la redirection
-      initialRoute: '/',
-      routes: {
-        '/': (context) => FutureBuilder<bool>(
-          future: _checkLogin(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Scaffold(
-                body: Center(
-                  child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
-                  ),
-                ),
-              );
-            }
-            if (snapshot.hasData && snapshot.data == true) {
-              return const MainAppScreen();
-            }
-            return const MyHomePage();
-          },
-        ),
-
-        '/dashboard': (context) => const MyDashboardPage(),
-      },
+      home: isLoggedIn ? const MainAppScreen() : const MyHomePage(),
+      routes: {'/dashboard': (context) => const MyDashboardPage()},
     );
   }
 }
