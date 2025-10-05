@@ -57,7 +57,7 @@ class MyAppBar extends StatelessWidget implements PreferredSizeWidget {
                 },
               ),
               IconButton(
-                icon: Icon(Icons.person, color: Colors.black),
+                icon: Icon(Icons.person_outline, color: Colors.black),
                 onPressed: () {
                   // Action à effectuer lors du clic sur l'icône de paramètres
                 },

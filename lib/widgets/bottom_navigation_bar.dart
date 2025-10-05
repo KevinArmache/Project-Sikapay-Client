@@ -60,7 +60,7 @@ class _GFBottomNavBarState extends State<GFBottomNavBar>
       indicatorColor: Colors.transparent,
       tabs: [
         Tab(
-          icon: Icon(Icons.space_dashboard),
+          icon: Icon(Icons.space_dashboard_outlined),
           child: Text("Accueil", style: TextStyle(fontSize: 12)),
         ),
         Tab(
@@ -72,7 +72,7 @@ class _GFBottomNavBarState extends State<GFBottomNavBar>
           child: Text("Webhooks", style: TextStyle(fontSize: 12)),
         ),
         Tab(
-          icon: Icon(Icons.sms),
+          icon: Icon(Icons.sms_outlined),
           child: Text("Messages", style: TextStyle(fontSize: 12)),
         ),
       ],

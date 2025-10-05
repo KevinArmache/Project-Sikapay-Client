@@ -69,7 +69,7 @@ class _DropdownFormState extends State<DropdownForm> {
           Row(
             children: const [
               Icon(Icons.add, color: Colors.black),
-              AppSpacing.small,
+              SizedBox(width: 8.0),
               Text(
                 'Ajouter un webhook',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -107,7 +107,8 @@ class _DropdownFormState extends State<DropdownForm> {
               Row(
                 children: const [
                   Icon(Icons.add, color: Colors.black),
-                  AppSpacing.small,
+                  SizedBox(width: 8.0),
+
                   Text(
                     'Ajouter un webhook',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -138,7 +139,7 @@ class _DropdownFormState extends State<DropdownForm> {
           TextField(
             controller: _nomController,
             decoration: const InputDecoration(
-              hintText: 'Ex : mon site de vente de casquettes',
+              hintText: 'Ex : mon site de vente de chaussures',
               border: OutlineInputBorder(
                 borderSide: BorderSide(color: Colors.grey, width: 0.5),
               ),
@@ -211,7 +212,7 @@ class _DropdownFormState extends State<DropdownForm> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.save_alt, color: Colors.white),
+                  Icon(Icons.save_alt_outlined, color: Colors.white),
                   SizedBox(width: 4.0),
                   const Text(
                     'Enregistrer',
