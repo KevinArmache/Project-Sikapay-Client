@@ -5,6 +5,7 @@ import '../screens/historic/historic_screen.dart';
 import '../screens/dashboard/dashboard_screen.dart';
 import '../screens/webhooks/webhook_screen.dart';
 import '../screens/messages/message_screen.dart';
+import "../screens/profil/profil_screen.dart";
 
 class MainAppScreen extends StatefulWidget {
   const MainAppScreen({super.key});
@@ -22,6 +23,7 @@ class _MainAppScreenState extends State<MainAppScreen> {
     const MyHistoricPage(), // Page 1 - Historique
     const MyWebhookPage(), // Page 2 - Webhooks
     const MyMessagePage(), // Page 3 - Messages
+    const MyProfilPage(), // Page 4 - Profil
   ];
 
   void _onTabTapped(int index) {
@@ -35,7 +37,7 @@ class _MainAppScreenState extends State<MainAppScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: MyAppBar(),
+      appBar: MyAppBar(onTabChanged: _onTabTapped),
       body: IndexedStack(
         index: _currentIndex,
         children: _pages,

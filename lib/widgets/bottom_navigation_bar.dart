@@ -12,7 +12,6 @@ class GFBottomNavBar extends StatefulWidget {
   });
 
   @override
-  // ignore: library_private_types_in_public_api
   _GFBottomNavBarState createState() => _GFBottomNavBarState();
 }
 
@@ -23,7 +22,7 @@ class _GFBottomNavBarState extends State<GFBottomNavBar>
   @override
   void initState() {
     super.initState();
-    tabController = TabController(length: 4, vsync: this);
+    tabController = TabController(length: 5, vsync: this);
     tabController.addListener(_handleTabSelection);
   }
 
@@ -51,7 +50,7 @@ class _GFBottomNavBarState extends State<GFBottomNavBar>
   @override
   Widget build(BuildContext context) {
     return GFTabBar(
-      length: 4,
+      length: 5,
       controller: tabController,
       tabBarHeight: 60,
       tabBarColor: GFColors.TRANSPARENT,
@@ -61,19 +60,23 @@ class _GFBottomNavBarState extends State<GFBottomNavBar>
       tabs: [
         Tab(
           icon: Icon(Icons.space_dashboard_outlined),
-          child: Text("Accueil", style: TextStyle(fontSize: 12)),
+          child: Text("Accueil", style: TextStyle(fontSize: 10)),
         ),
         Tab(
           icon: Icon(Icons.history),
-          child: Text("Historique", style: TextStyle(fontSize: 12)),
+          child: Text("Historique", style: TextStyle(fontSize: 10)),
         ),
         Tab(
           icon: Icon(Icons.webhook),
-          child: Text("Webhooks", style: TextStyle(fontSize: 12)),
+          child: Text("Webhooks", style: TextStyle(fontSize: 10)),
         ),
         Tab(
           icon: Icon(Icons.sms_outlined),
-          child: Text("Messages", style: TextStyle(fontSize: 12)),
+          child: Text("Messages", style: TextStyle(fontSize: 10)),
+        ),
+        Tab(
+          icon: Icon(Icons.person_outline),
+          child: Text("Profil", style: TextStyle(fontSize: 10)),
         ),
       ],
     );

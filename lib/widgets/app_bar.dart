@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import '../screens/auth/widgets/logo_widget.dart';
 
 class MyAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const MyAppBar({super.key});
+  final Function(int)? onTabChanged;
+  const MyAppBar({super.key, this.onTabChanged});
 
   @override
   Size get preferredSize => Size.fromHeight(kToolbarHeight);
@@ -57,9 +58,9 @@ class MyAppBar extends StatelessWidget implements PreferredSizeWidget {
                 },
               ),
               IconButton(
-                icon: Icon(Icons.person_outline, color: Colors.black),
+                icon: Icon(Icons.dark_mode_outlined, color: Colors.black),
                 onPressed: () {
-                  // Action à effectuer lors du clic sur l'icône de paramètres
+                  // Action à effectuer lors du clic sur l'icône de notification
                 },
               ),
             ],
