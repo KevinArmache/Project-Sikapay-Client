@@ -12,7 +12,7 @@ class GFBottomNavBar extends StatefulWidget {
   });
 
   @override
-  _GFBottomNavBarState createState() => _GFBottomNavBarState();
+  State<GFBottomNavBar> createState() => _GFBottomNavBarState(); // type public
 }
 
 class _GFBottomNavBarState extends State<GFBottomNavBar>

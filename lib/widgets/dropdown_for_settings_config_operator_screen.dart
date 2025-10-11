@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:myapp/utils/app_spacing.dart';
+import 'package:dio/dio.dart';
+import 'package:myapp/utils/secure_storage_service.dart';
+import 'package:myapp/utils/show_snack_bar.dart';
 
 /// Formulaire pour ajouter ou modifier un opérateur
 class OperatorConfigForm extends StatefulWidget {
@@ -11,6 +14,7 @@ class OperatorConfigForm extends StatefulWidget {
 
 class _OperatorConfigFormState extends State<OperatorConfigForm> {
   bool _isExpanded = false;
+  String? _token; // ✅ variable pour stocker le token
 
   final TextEditingController _operatorNameController = TextEditingController();
   final TextEditingController _countryCodeController = TextEditingController();
@@ -19,10 +23,119 @@ class _OperatorConfigFormState extends State<OperatorConfigForm> {
   final TextEditingController _contentPatternController =
       TextEditingController();
 
+  bool _validateForm() {
+    if (_operatorNameController.text.isEmpty ||
+        _countryCodeController.text.isEmpty ||
+        _senderPatternController.text.isEmpty ||
+        _contentPatternController.text.isEmpty) {
+      showSnackBar(context, "Veuillez remplir tous les champs");
+      return false;
+    }
+
+    return true;
+  }
+
+  Future<void> _registerOperator() async {
+    if (!_validateForm()) return;
+
+    if (_token == null) {
+      showSnackBar(context, "Token non trouvé. Veuillez vous reconnecter.");
+      return;
+    }
+
+    final operatorData = {
+      "name": _operatorNameController.text.trim(),
+      "sender_pattern": _senderPatternController.text.trim(),
+      "content_pattern": _contentPatternController.text.trim(),
+      "country_code": _countryCodeController.text.trim(),
+    };
+    print("token : $_token");
+    // await SecureStorageService.deleteToken();
+    try {
+      final response = await Dio().post(
+        'http://10.0.2.2:3000/api/operators/create',
+        data: operatorData,
+        options: Options(
+          headers: {'Authorization': 'Bearer $_token'},
+          validateStatus: (status) => status != null && status < 500,
+        ),
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 201) {
+        _showSuccessAndRedirect();
+      } else {
+        // 👇 Capture détaillée dans la console
+        debugPrint('🚫 Erreur API (${response.statusCode})');
+        debugPrint('Message: ${response.statusMessage}');
+        debugPrint('Données reçues: ${response.data}');
+        debugPrint('Requête envoyée: $operatorData');
+        debugPrint('Token utilisé: $_token');
+        debugPrint('----------------------------');
+
+        _showError(
+          "Erreur ${response.statusCode}: ${response.data['message'] ?? response.statusMessage ?? 'Accès interdit'}",
+        );
+      }
+    } on DioException catch (dioError, stackTrace) {
+      // 👇 Log plus complet pour les cas "Forbidden" ou autres erreurs
+      debugPrint('--- 🚨 DioError ---');
+      debugPrint('Type: ${dioError.type}');
+      debugPrint('Message: ${dioError.message}');
+      if (dioError.response != null) {
+        debugPrint('Status code: ${dioError.response?.statusCode}');
+        debugPrint('Response data: ${dioError.response?.data}');
+        debugPrint('Headers: ${dioError.response?.headers}');
+      }
+      debugPrint('Request data: ${dioError.requestOptions.data}');
+      debugPrint('----------------');
+
+      _showError(
+        "Erreur réseau (${dioError.response?.statusCode ?? 'inconnue'}) : ${dioError.response?.data ?? dioError.message}",
+      );
+
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  // Méthode pour afficher un succès et rediriger
+  void _showSuccessAndRedirect() {
+    showSnackBar(context, "Opérateur enregistré avec succès");
+  }
+
+  // Méthode pour afficher une erreur simple
+  void _showError(String message) {
+    showSnackBar(context, message);
+  }
+
+  // Gestion centralisée des exceptions
+  void _handleError(Object error, StackTrace stackTrace) {
+    debugPrint('Erreur lors de l’enregistrement de l’opérateur : $error');
+    debugPrintStack(stackTrace: stackTrace);
+
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stackTrace,
+        library: 'HTTP POST',
+        context: ErrorDescription('during operator registration POST request'),
+      ),
+    );
+
+    _showError("Une erreur est survenue : $error");
+  }
+
   @override
   void initState() {
     super.initState();
     _countryCodeController.text = '+243'; // Par défaut : Congo
+    _loadToken(); // ✅ récupération du token au démarrage
+  }
+
+  Future<void> _loadToken() async {
+    final token = await SecureStorageService.getToken();
+    setState(() => _token = token);
   }
 
   @override
@@ -47,15 +160,6 @@ class _OperatorConfigFormState extends State<OperatorConfigForm> {
 
   void _cancelForm() {
     _resetForm();
-    setState(() => _isExpanded = false);
-  }
-
-  void _saveForm() {
-    // TODO: Envoyer les données à ton backend ou à ta logique métier
-    debugPrint('Opérateur : ${_operatorNameController.text}');
-    debugPrint('Indicatif : ${_countryCodeController.text}');
-    debugPrint('Expéditeur pattern : ${_senderPatternController.text}');
-    debugPrint('Contenu pattern : ${_contentPatternController.text}');
     setState(() => _isExpanded = false);
   }
 
@@ -232,7 +336,7 @@ class _OperatorConfigFormState extends State<OperatorConfigForm> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: _saveForm,
+              onPressed: _registerOperator,
               icon: const Icon(Icons.save_alt_outlined, color: Colors.white),
               label: const Text(
                 'Enregistrer',

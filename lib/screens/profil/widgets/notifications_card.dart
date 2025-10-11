@@ -68,7 +68,7 @@ class NotificationsCard extends StatelessWidget {
             onChanged: (bool value) {
               // Gérer le changement d'état ici
             },
-            activeColor: Colors.blue,
+            activeThumbColor: Colors.blue,
           ),
         ],
       ),

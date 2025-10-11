@@ -10,6 +10,7 @@ import "../../utils/secure_storage_service.dart";
 import 'package:flutter/gestures.dart';
 import "../auth/sign_up_screen.dart";
 import '../dashboard/dashboard_screen.dart';
+import "../../widgets/main_app_screen.dart";
 
 class MySignInPage extends StatefulWidget {
   const MySignInPage({super.key});
@@ -55,7 +56,7 @@ class _MySignInPageState extends State<MySignInPage> {
         showSnackBar(context, "Connexion réussie ✅");
 
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const MyDashboardPage()),
+          MaterialPageRoute(builder: (context) => const MainAppScreen()),
           (Route<dynamic> route) => false,
         );
       } else {

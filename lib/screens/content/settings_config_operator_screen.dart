@@ -6,7 +6,7 @@ import '../../widgets/dropdown_for_settings_config_operator_screen.dart';
 class SettingsConfigOperatorScreen extends StatefulWidget {
   static const routeName = '/settings';
 
-  const SettingsConfigOperatorScreen({Key? key}) : super(key: key);
+  const SettingsConfigOperatorScreen({super.key});
 
   @override
   State<SettingsConfigOperatorScreen> createState() =>
