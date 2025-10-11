@@ -110,21 +110,6 @@ class _OperatorConfigFormState extends State<OperatorConfigForm> {
   }
 
   // Gestion centralisée des exceptions
-  void _handleError(Object error, StackTrace stackTrace) {
-    debugPrint('Erreur lors de l’enregistrement de l’opérateur : $error');
-    debugPrintStack(stackTrace: stackTrace);
-
-    FlutterError.reportError(
-      FlutterErrorDetails(
-        exception: error,
-        stack: stackTrace,
-        library: 'HTTP POST',
-        context: ErrorDescription('during operator registration POST request'),
-      ),
-    );
-
-    _showError("Une erreur est survenue : $error");
-  }
 
   @override
   void initState() {

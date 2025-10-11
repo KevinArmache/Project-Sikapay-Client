@@ -1,12 +1,62 @@
 import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
 import 'package:myapp/utils/app_spacing.dart';
+import '../../utils/secure_storage_service.dart';
 import 'widgets/webhook_stat_card.dart';
 import './widgets/dropdown_form.dart';
 import 'widgets/webhook_card.dart';
 import 'widgets/webhook_json.dart';
 
-class MyWebhookPage extends StatelessWidget {
+class MyWebhookPage extends StatefulWidget {
   const MyWebhookPage({super.key});
+
+  @override
+  State<MyWebhookPage> createState() => _MyWebhookPageState();
+}
+
+class _MyWebhookPageState extends State<MyWebhookPage> {
+  String? _token; // ✅ Déplace ici (dans le State)
+
+  @override
+  void initState() {
+    super.initState();
+    _initData();
+  }
+
+  /// Charge le token puis récupère les opérateurs
+  Future<void> _initData() async {
+    await _loadToken();
+    await getOperators(); // ✅ Appel seulement après le chargement du token
+  }
+
+  /// Récupère le token depuis le SecureStorage
+  Future<void> _loadToken() async {
+    final token = await SecureStorageService.getToken();
+    setState(() {
+      _token = token;
+    });
+    print("🔑 Token chargé : $_token");
+  }
+
+  /// Appel API pour récupérer les opérateurs
+  Future<void> getOperators() async {
+    if (_token == null) {
+      print("⚠️ Token non disponible, impossible d’appeler l’API.");
+      return;
+    }
+
+    try {
+      final response = await Dio().get(
+        'http://10.0.2.2:3000/api/operators/', // ✅ Corrigé
+        options: Options(headers: {'Authorization': 'Bearer $_token'}),
+      );
+      print("✅ Réponse opérateurs : ${response.data}");
+    } on DioException catch (e) {
+      print("❌ Erreur Dio : ${e.response?.data ?? e.message}");
+    } catch (e) {
+      print("⚠️ Erreur inattendue : $e");
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,10 +80,10 @@ class MyWebhookPage extends StatelessWidget {
               crossAxisSpacing: 16,
               mainAxisSpacing: 16,
               childAspectRatio: 1,
-              children: [
+              children: const [
                 WebhookCard(
                   number: 1,
-                  label: ' Total',
+                  label: 'Total',
                   bgColor: Colors.transparent,
                   textColor: Colors.black,
                 ),
@@ -52,9 +102,10 @@ class MyWebhookPage extends StatelessWidget {
               ],
             ),
             AppSpacing.large,
-            // ----------------- Fin GridView -----------------
-            DropdownForm(),
+
+            const DropdownForm(),
             AppSpacing.large,
+
             // -------------- Les webhooks --------------
             Container(
               width: double.infinity,
@@ -65,13 +116,12 @@ class MyWebhookPage extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
-                  children: [
+                  children: const [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.start,
                       children: [
                         Icon(Icons.settings_outlined, color: Colors.black),
                         SizedBox(width: 8.0),
-                        AppSpacing.small,
                         Text(
                           'Webhooks configurés',
                           style: TextStyle(
@@ -105,21 +155,13 @@ class MyWebhookPage extends StatelessWidget {
                       operator: 'John Doe',
                       updateAt: "ldldmklmkl",
                     ),
-
-                    // Version principale
                   ],
                 ),
               ),
             ),
+
             AppSpacing.large,
-
-            JsonDataFormat(),
-
-            // // Version améliorée
-            // JsonDataFormatEnhanced(),
-
-            // // Version compacte
-            // JsonDataFormatCompact(),
+            const JsonDataFormat(),
           ],
         ),
       ),
