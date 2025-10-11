@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:myapp/utils/app_spacing.dart';
 
 class DropdownForm extends StatefulWidget {
-  const DropdownForm({super.key});
+  final List<dynamic> operators; // ✅ Liste dynamique (vient de l’API)
+  final String? selectedOperator;
+
+  const DropdownForm(this.operators, this.selectedOperator, {super.key});
 
   @override
   State<DropdownForm> createState() => _DropdownFormState();
@@ -11,13 +14,14 @@ class DropdownForm extends StatefulWidget {
 class _DropdownFormState extends State<DropdownForm> {
   bool _isExpanded = false;
   final TextEditingController _nomController = TextEditingController();
-  String? _selectedOperator;
   final TextEditingController _urlController = TextEditingController();
+  String? _selectedOperator;
 
   @override
   void initState() {
     super.initState();
     _urlController.text = 'https://votre-api.com/webhook';
+    _selectedOperator = widget.selectedOperator;
   }
 
   @override
@@ -42,10 +46,11 @@ class _DropdownFormState extends State<DropdownForm> {
   }
 
   void _saveForm() {
-    // Ici vous pouvez traiter la sauvegarde des données
-    setState(() {
-      _isExpanded = false;
-    });
+    // 🔒 Tu peux ici envoyer les données au backend
+    print("Nom webhook: ${_nomController.text}");
+    print("Opérateur: $_selectedOperator");
+    print("URL: ${_urlController.text}");
+    setState(() => _isExpanded = false);
   }
 
   @override
@@ -66,8 +71,8 @@ class _DropdownFormState extends State<DropdownForm> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: const [
+          const Row(
+            children: [
               Icon(Icons.add, color: Colors.black),
               SizedBox(width: 8.0),
               Text(
@@ -100,15 +105,14 @@ class _DropdownFormState extends State<DropdownForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
+          // --- Header ---
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: const [
+              const Row(
+                children: [
                   Icon(Icons.add, color: Colors.black),
                   SizedBox(width: 8.0),
-
                   Text(
                     'Ajouter un webhook',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -131,6 +135,8 @@ class _DropdownFormState extends State<DropdownForm> {
             ],
           ),
           AppSpacing.large,
+
+          // --- Nom du webhook ---
           const Text(
             'Nom *',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
@@ -140,13 +146,13 @@ class _DropdownFormState extends State<DropdownForm> {
             controller: _nomController,
             decoration: const InputDecoration(
               hintText: 'Ex : mon site de vente de chaussures',
-              border: OutlineInputBorder(
-                borderSide: BorderSide(color: Colors.grey, width: 0.5),
-              ),
+              border: OutlineInputBorder(),
               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             ),
           ),
           AppSpacing.medium,
+
+          // --- Opérateur ---
           const Text(
             'Opérateur *',
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
@@ -170,22 +176,20 @@ class _DropdownFormState extends State<DropdownForm> {
                     _selectedOperator = newValue;
                   });
                 },
-                items:
-                    <String>[
-                      'M-pesa',
-                      'Orange-Money',
-                      'Airtel Money',
-                      "Afri-Money",
-                    ].map<DropdownMenuItem<String>>((String value) {
-                      return DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value),
-                      );
-                    }).toList(),
+                // ✅ Mapping dynamique des opérateurs reçus
+                items: widget.operators.map<DropdownMenuItem<String>>((op) {
+                  final name = op is Map ? op["name"] : op.toString();
+                  return DropdownMenuItem<String>(
+                    value: name,
+                    child: Text(name),
+                  );
+                }).toList(),
               ),
             ),
           ),
           AppSpacing.medium,
+
+          // --- URL ---
           const Text(
             'URL Endpoint *',
             style: TextStyle(fontWeight: FontWeight.w500),
@@ -199,6 +203,8 @@ class _DropdownFormState extends State<DropdownForm> {
             ),
           ),
           const SizedBox(height: 20),
+
+          // --- Bouton Enregistrer ---
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
@@ -209,12 +215,12 @@ class _DropdownFormState extends State<DropdownForm> {
                 ),
               ),
               onPressed: _saveForm,
-              child: Row(
+              child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.save_alt_outlined, color: Colors.white),
                   SizedBox(width: 4.0),
-                  const Text(
+                  Text(
                     'Enregistrer',
                     style: TextStyle(color: Colors.white, fontSize: 16),
                   ),

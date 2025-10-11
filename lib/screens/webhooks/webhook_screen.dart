@@ -16,7 +16,9 @@ class MyWebhookPage extends StatefulWidget {
 
 class _MyWebhookPageState extends State<MyWebhookPage> {
   String? _token; // ✅ Déplace ici (dans le State)
-
+  List<String> _operators =
+      []; // ✅ Liste pour stocker les opérateurs sous forme de chaînes
+  String? _selectedOperator; // ✅ opérateur sélectionné
   @override
   void initState() {
     super.initState();
@@ -50,7 +52,24 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
         'http://10.0.2.2:3000/api/operators/', // ✅ Corrigé
         options: Options(headers: {'Authorization': 'Bearer $_token'}),
       );
-      print("✅ Réponse opérateurs : ${response.data}");
+      // print("✅ Réponse opérateurs : ${response.data}");
+      // // ✅ Stocke dynamiquement la liste dans _operators en tant que List<String>
+      setState(() {
+        if (response.data is List) {
+          _operators = List<String>.from(
+            (response.data as List).map((item) {
+              // Si chaque opérateur est un Map avec une clé 'name', on l'utilise,
+              // sinon on prend la représentation en chaîne.
+              if (item is Map && item.containsKey('name')) {
+                return item['name']?.toString() ?? '';
+              }
+              return item?.toString() ?? '';
+            }),
+          );
+        } else {
+          _operators = [];
+        }
+      });
     } on DioException catch (e) {
       print("❌ Erreur Dio : ${e.response?.data ?? e.message}");
     } catch (e) {
@@ -103,7 +122,7 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
             ),
             AppSpacing.large,
 
-            const DropdownForm(),
+            DropdownForm(_operators, _selectedOperator),
             AppSpacing.large,
 
             // -------------- Les webhooks --------------
