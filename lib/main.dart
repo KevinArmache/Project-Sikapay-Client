@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:myapp/screens/home_screen.dart';
 import 'package:myapp/screens/dashboard/dashboard_screen.dart';
 import 'package:myapp/widgets/main_app_screen.dart';
+import 'package:myapp/screens/content/settings_config_operator_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,7 +29,10 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(primarySwatch: Colors.blue),
       home: isLoggedIn ? const MainAppScreen() : const MyHomePage(),
-      routes: {'/dashboard': (context) => const MyDashboardPage()},
+      routes: {
+        '/dashboard': (context) => const MyDashboardPage(),
+        '/settings': (context) => const SettingsConfigOperatorScreen(),
+      },
     );
   }
 }

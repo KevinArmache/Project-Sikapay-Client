@@ -14,9 +14,11 @@ class SettingsList extends StatelessWidget {
           // Liste d'items
           SettingItem(
             icon: Icons.phone_android_outlined,
-            title: "Configuration Opérateurs",
-            subtitle: "Règles de reconnaissance SMS",
-            onTap: () {},
+            title: "Configuration des opérateurs",
+            subtitle: "Règles de reconnaissance des messages",
+            onTap: () {
+              Navigator.of(context).pushNamed('/settings');
+            },
           ),
           const SizedBox(height: 8),
           SettingItem(
