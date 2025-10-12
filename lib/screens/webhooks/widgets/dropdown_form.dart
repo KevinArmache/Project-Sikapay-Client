@@ -33,8 +33,20 @@ class _DropdownFormState extends State<DropdownForm> {
   @override
   void initState() {
     super.initState();
-    _selectedOperator = widget.selectedOperator;
     _urlController.text = "https://votre-api.com/webhook";
+    _initSelectedOperator();
+  }
+
+  void _initSelectedOperator() {
+    // Initialise l'opérateur sélectionné : soit celui passé en paramètre, soit le premier de la liste
+    if (widget.selectedOperator != null) {
+      _selectedOperator = widget.selectedOperator;
+    } else if (widget.operators.isNotEmpty) {
+      _selectedOperator = widget.operators[0];
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        widget.onOperatorChanged(_selectedOperator!);
+      });
+    }
   }
 
   @override
@@ -173,23 +185,29 @@ class _DropdownFormState extends State<DropdownForm> {
               borderRadius: BorderRadius.circular(4),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: DropdownButton<Map<String, dynamic>>(
-              value: _selectedOperator,
+            child: DropdownButton<String>(
+              value: _selectedOperator?['id'],
               hint: const Text('Choisir un opérateur...'),
               isExpanded: true,
               underline: const SizedBox(),
-              onChanged: (Map<String, dynamic>? newValue) {
-                setState(() => _selectedOperator = newValue);
-                if (newValue != null) widget.onOperatorChanged(newValue);
+              onChanged: (String? newId) {
+                if (newId != null) {
+                  final selected = widget.operators.firstWhere(
+                    (op) => op['id'] == newId,
+                  );
+                  setState(() => _selectedOperator = selected);
+                  widget.onOperatorChanged(selected);
+                }
               },
               items: widget.operators.map((op) {
-                return DropdownMenuItem<Map<String, dynamic>>(
-                  value: op,
+                return DropdownMenuItem<String>(
+                  value: op['id'],
                   child: Text(op['name'] ?? 'Sans nom'),
                 );
               }).toList(),
             ),
           ),
+
           AppSpacing.medium,
 
           // --- URL Endpoint ---

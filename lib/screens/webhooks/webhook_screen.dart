@@ -20,137 +20,142 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
   Map<String, dynamic>? _selectedOperator;
   String? _label;
   String? _endpoint;
-  Map<String, dynamic>? _userinfo;
+  Map<String, dynamic>? _userInfo;
+
+  late final Dio _dio;
 
   @override
   void initState() {
     super.initState();
-    _initData();
-    _loadUserData();
+    _setupDio();
+    _initializeData();
   }
 
-  // charger les infos user de secure storage
-  Future<void> _loadUserData() async {
-    final user = await SecureStorageService.getUserData();
-    setState(() => _userinfo = user);
+  /// 🧱 Configure Dio avec options par défaut
+  void _setupDio() {
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: 'http://10.0.2.2:3000/api',
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 20),
+      ),
+    );
   }
 
-  /// 🔐 Charge le token puis récupère les opérateurs
-  Future<void> _initData() async {
+  /// 🧩 Charge le token + infos utilisateur + opérateurs
+  Future<void> _initializeData() async {
     await _loadToken();
-    await getOperators(); // ✅ Appel seulement après le chargement du token
+    await _loadUserData();
+    await _fetchOperators();
   }
 
-  /// 🔐 Récupère le token depuis le SecureStorage
+  /// 🔑 Charge le token depuis le SecureStorage
   Future<void> _loadToken() async {
     final token = await SecureStorageService.getToken();
+    if (token == null) {
+      debugPrint("⚠️ Aucun token trouvé");
+      return;
+    }
     setState(() => _token = token);
-    print("🔑 Token chargé : $_token");
+    debugPrint("🔑 Token chargé : $token");
   }
 
-  /// 📡 Appel API pour récupérer les opérateurs
-  Future<void> getOperators() async {
+  /// 👤 Charge les infos utilisateur
+  Future<void> _loadUserData() async {
+    final user = await SecureStorageService.getUserData();
+    if (user != null) {
+      setState(() => _userInfo = user);
+    }
+  }
+
+  /// 📡 Récupère la liste des opérateurs
+  Future<void> _fetchOperators() async {
     if (_token == null) {
-      print("⚠️ Token non disponible, impossible d’appeler l’API.");
+      debugPrint("⚠️ Token non disponible, impossible d’appeler l’API.");
       return;
     }
 
     try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: 'http://10.0.2.2:3000/api',
-          connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 20),
-        ),
-      );
-
-      final response = await dio.get(
-        '/operators',
+      final response = await _dio.get(
+        '/operators/',
         options: Options(headers: {'Authorization': 'Bearer $_token'}),
       );
 
-      print("✅ Réponse opérateurs : ${response.data}");
-      setState(() {
-        if (response.data is List) {
+      debugPrint("✅ Réponse opérateurs : ${response.data}");
+
+      if (response.data is List) {
+        setState(() {
           _operators = List<Map<String, dynamic>>.from(response.data);
-        } else {
-          _operators = [];
-        }
-      });
+        });
+      } else {
+        setState(() => _operators = []);
+      }
     } on DioException catch (e) {
-      print("❌ Erreur Dio : ${e.response?.data ?? e.message}");
+      debugPrint("❌ Erreur Dio opérateurs : ${e.response?.data ?? e.message}");
     } catch (e) {
-      print("⚠️ Erreur inattendue : $e");
+      debugPrint("⚠️ Erreur inattendue opérateurs : $e");
     }
   }
 
-  /// 🧩 Crée un webhook
-  Future<void> createWebhook() async {
+  /// 🧩 Crée un webhook via l’API
+  Future<void> _createWebhook() async {
     if (_token == null) {
-      print("⚠️ Token non disponible, impossible d’appeler l’API.");
+      _showSnack("Token manquant. Veuillez vous reconnecter.", isError: true);
       return;
     }
-    print("user : $_userinfo");
 
-    if (_selectedOperator == null || _label == null || _endpoint == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "Remplissez tous les champs avant de créer un webhook.",
-          ),
-        ),
+    if (_selectedOperator == null ||
+        (_label?.isEmpty ?? true) ||
+        (_endpoint?.isEmpty ?? true)) {
+      _showSnack(
+        "Veuillez remplir tous les champs avant de créer un webhook.",
+        isError: true,
       );
       return;
     }
 
     try {
-      final dio = Dio(
-        BaseOptions(
-          baseUrl: 'http://10.0.2.2:3000/api',
-          connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 20),
-          headers: {'Authorization': 'Bearer $_token'},
-        ),
+      debugPrint(
+        "🧩 Création du webhook : label=$_label, operator=${_selectedOperator?['id']}, endpoint=$_endpoint, user=${_userInfo?['id']}",
       );
-      print(
-        "🧩 Création du webhook avec : label=$_label, operator=${_selectedOperator?['id']}, endpoint=$_endpoint",
-      );
-      final response = await dio.post(
-        '/webhooks/create',
+
+      final response = await _dio.post(
+        '/webhooks', // ✅ Simplifié (corrigé)
         data: {
           "label": _label,
-          "operator": _selectedOperator?['id'], // ✅ on envoie seulement l’ID
+          "operatorId": _selectedOperator?['id'],
           "endpoint": _endpoint,
-          "user":
-              _userinfo?['id'], // Envoyer les infos utilisateur si nécessaire
+          "userId": _userInfo?['id'],
         },
+        options: Options(headers: {'Authorization': 'Bearer $_token'}),
       );
 
-      print("✅ Webhook créé avec succès : ${response.data}");
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Webhook créé avec succès ✅"),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
+      debugPrint("✅ Webhook créé : ${response.data}");
+      _showSnack("Webhook créé avec succès ✅");
     } on DioException catch (e) {
-      print("❌ Erreur Dio : ${e.response?.data ?? e.message}");
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Erreur : ${e.response?.data ?? e.message}"),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      final message = e.response?.data is Map
+          ? e.response?.data['message'] ?? e.message
+          : e.message;
+      _showSnack("Erreur API : $message", isError: true);
+      debugPrint("❌ Erreur Dio webhook : ${e.response?.data ?? e.message}");
     } catch (e) {
-      print("⚠️ Erreur inattendue : $e");
+      _showSnack("Erreur inattendue : $e", isError: true);
+      debugPrint("⚠️ Erreur inattendue webhook : $e");
     }
   }
 
+  /// 🧃 Snackbar utilitaire
+  void _showSnack(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.red : Colors.green,
+      ),
+    );
+  }
+
+  // ------------------ UI ------------------
   @override
   Widget build(BuildContext context) {
     return Center(
@@ -165,7 +170,7 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
             ),
             AppSpacing.medium,
 
-            // ----------------- Statistiques -----------------
+            // 🔹 Statistiques
             GridView.count(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -196,19 +201,18 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
             ),
             AppSpacing.large,
 
-            // ----------------- Formulaire -----------------
+            // 🔹 Formulaire
             DropdownForm(
               operators: _operators,
               selectedOperator: _selectedOperator,
-              onLabelChanged: (value) => setState(() => _label = value),
-              onOperatorChanged: (value) =>
-                  setState(() => _selectedOperator = value),
-              onEndpointChanged: (value) => setState(() => _endpoint = value),
-              onSubmit: createWebhook,
+              onLabelChanged: (v) => setState(() => _label = v),
+              onOperatorChanged: (v) => setState(() => _selectedOperator = v),
+              onEndpointChanged: (v) => setState(() => _endpoint = v),
+              onSubmit: _createWebhook,
             ),
             AppSpacing.large,
 
-            // ----------------- Webhooks Configurés -----------------
+            // 🔹 Liste des webhooks configurés
             Container(
               width: double.infinity,
               decoration: BoxDecoration(
@@ -246,6 +250,7 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
               ),
             ),
             AppSpacing.large,
+
             const JsonDataFormat(),
           ],
         ),
