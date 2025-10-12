@@ -16,11 +16,18 @@ class MyWebhookPage extends StatefulWidget {
 
 class _MyWebhookPageState extends State<MyWebhookPage> {
   String? _token;
+  Map<String, dynamic>? _userInfo;
+
   List<Map<String, dynamic>> _operators = [];
+  List<Map<String, dynamic>> _webhooks = [];
+
   Map<String, dynamic>? _selectedOperator;
   String? _label;
   String? _endpoint;
-  Map<String, dynamic>? _userInfo;
+
+  int _totalWebhooks = 0;
+  int _activeWebhooks = 0;
+  int _inactiveWebhooks = 0;
 
   late final Dio _dio;
 
@@ -42,11 +49,12 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
     );
   }
 
-  /// 🧩 Charge le token + infos utilisateur + opérateurs
+  /// 🧩 Charge le token + infos utilisateur + opérateurs + webhooks
   Future<void> _initializeData() async {
     await _loadToken();
     await _loadUserData();
     await _fetchOperators();
+    await _fetchWebhooks();
   }
 
   /// 🔑 Charge le token depuis le SecureStorage
@@ -70,14 +78,14 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
 
   /// 📡 Récupère la liste des opérateurs
   Future<void> _fetchOperators() async {
-    if (_token == null) {
-      debugPrint("⚠️ Token non disponible, impossible d’appeler l’API.");
+    if (_token == null || _userInfo == null) {
+      debugPrint("⚠️ Token ou userInfo manquant pour les opérateurs.");
       return;
     }
 
     try {
       final response = await _dio.get(
-        '/operators/',
+        '/operators/${_userInfo!['id']}',
         options: Options(headers: {'Authorization': 'Bearer $_token'}),
       );
 
@@ -94,6 +102,42 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
       debugPrint("❌ Erreur Dio opérateurs : ${e.response?.data ?? e.message}");
     } catch (e) {
       debugPrint("⚠️ Erreur inattendue opérateurs : $e");
+    }
+  }
+
+  /// 📡 Récupère les webhooks par userId
+  Future<void> _fetchWebhooks() async {
+    if (_token == null || _userInfo == null) {
+      debugPrint("⚠️ Token ou userInfo manquant pour les webhooks.");
+      return;
+    }
+
+    try {
+      final response = await _dio.get(
+        '/webhooks/${_userInfo!['id']}',
+        options: Options(headers: {'Authorization': 'Bearer $_token'}),
+      );
+
+      debugPrint("✅ Réponse webhooks : ${response.data}");
+
+      if (response.data is List) {
+        final webhooks = List<Map<String, dynamic>>.from(response.data);
+
+        final total = webhooks.length;
+        final actifs = webhooks.where((w) => w['isActive'] == true).length;
+        final inactifs = total - actifs;
+
+        setState(() {
+          _webhooks = webhooks;
+          _totalWebhooks = total;
+          _activeWebhooks = actifs;
+          _inactiveWebhooks = inactifs;
+        });
+      }
+    } on DioException catch (e) {
+      debugPrint("❌ Erreur Dio webhooks : ${e.response?.data ?? e.message}");
+    } catch (e) {
+      debugPrint("⚠️ Erreur inattendue webhooks : $e");
     }
   }
 
@@ -120,18 +164,21 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
       );
 
       final response = await _dio.post(
-        '/webhooks', // ✅ Simplifié (corrigé)
+        '/webhooks/create',
         data: {
           "label": _label,
-          "operatorId": _selectedOperator?['id'],
+          "operator_id": _selectedOperator?['id'],
           "endpoint": _endpoint,
-          "userId": _userInfo?['id'],
+          "user_id": _userInfo?['id'],
         },
         options: Options(headers: {'Authorization': 'Bearer $_token'}),
       );
 
       debugPrint("✅ Webhook créé : ${response.data}");
       _showSnack("Webhook créé avec succès ✅");
+
+      // 🔁 Recharge les webhooks après création
+      await _fetchWebhooks();
     } on DioException catch (e) {
       final message = e.response?.data is Map
           ? e.response?.data['message'] ?? e.message
@@ -170,7 +217,7 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
             ),
             AppSpacing.medium,
 
-            // 🔹 Statistiques
+            // 🔹 Statistiques dynamiques
             GridView.count(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -178,21 +225,21 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
               crossAxisSpacing: 16,
               mainAxisSpacing: 16,
               childAspectRatio: 1,
-              children: const [
+              children: [
                 WebhookCard(
-                  number: 1,
+                  number: _totalWebhooks,
                   label: 'Total',
                   bgColor: Colors.transparent,
                   textColor: Colors.black,
                 ),
                 WebhookCard(
-                  number: 2,
+                  number: _activeWebhooks,
                   label: 'Actifs',
                   bgColor: Colors.transparent,
                   textColor: Colors.black,
                 ),
                 WebhookCard(
-                  number: 3,
+                  number: _inactiveWebhooks,
                   label: 'Inactifs',
                   bgColor: Colors.transparent,
                   textColor: Colors.black,
@@ -219,11 +266,11 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
                 border: Border.all(color: Colors.grey.shade300),
                 borderRadius: BorderRadius.circular(8.0),
               ),
-              child: const Padding(
-                padding: EdgeInsets.all(16.0),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
                 child: Column(
                   children: [
-                    Row(
+                    const Row(
                       mainAxisAlignment: MainAxisAlignment.start,
                       children: [
                         Icon(Icons.settings_outlined, color: Colors.black),
@@ -238,13 +285,23 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
                       ],
                     ),
                     AppSpacing.medium,
-                    MyWebhookCard(
-                      label: 'Webhook Label',
-                      status: true,
-                      endpoint: 'https://example.com/webhook',
-                      operator: 'John Doe',
-                      updateAt: "2025-10-10",
-                    ),
+                    if (_webhooks.isEmpty)
+                      const Text(
+                        "Aucun webhook configuré pour le moment.",
+                        style: TextStyle(color: Colors.grey),
+                      )
+                    else
+                      Column(
+                        children: _webhooks.map((wh) {
+                          return MyWebhookCard(
+                            label: wh['label'] ?? 'Sans nom',
+                            status: wh['isActive'] ?? false,
+                            endpoint: wh['endpoint'] ?? '—',
+                            operator: wh['operator']['name'] ?? '—',
+                            updateAt: wh['updated_at'] ?? '',
+                          );
+                        }).toList(),
+                      ),
                   ],
                 ),
               ),

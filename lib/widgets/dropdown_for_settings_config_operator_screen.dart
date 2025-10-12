@@ -15,6 +15,7 @@ class OperatorConfigForm extends StatefulWidget {
 class _OperatorConfigFormState extends State<OperatorConfigForm> {
   bool _isExpanded = false;
   String? _token; // ✅ variable pour stocker le token
+  Map<String, dynamic>? _userInfo;
 
   final TextEditingController _operatorNameController = TextEditingController();
   final TextEditingController _countryCodeController = TextEditingController();
@@ -48,6 +49,7 @@ class _OperatorConfigFormState extends State<OperatorConfigForm> {
       "sender_pattern": _senderPatternController.text.trim(),
       "content_pattern": _contentPatternController.text.trim(),
       "country_code": _countryCodeController.text.trim(),
+      "user_id": _userInfo?['id'],
     };
     print("token : $_token");
     // await SecureStorageService.deleteToken();
@@ -116,6 +118,15 @@ class _OperatorConfigFormState extends State<OperatorConfigForm> {
     super.initState();
     _countryCodeController.text = '+243'; // Par défaut : Congo
     _loadToken(); // ✅ récupération du token au démarrage
+    _loadUserData();
+  }
+
+  /// 👤 Charge les infos utilisateur
+  Future<void> _loadUserData() async {
+    final user = await SecureStorageService.getUserData();
+    if (user != null) {
+      setState(() => _userInfo = user);
+    }
   }
 
   Future<void> _loadToken() async {
