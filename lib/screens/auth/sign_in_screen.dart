@@ -9,7 +9,6 @@ import "../../utils/show_snack_bar.dart"; // ✅ import de la fonction globale
 import "../../utils/secure_storage_service.dart";
 import 'package:flutter/gestures.dart';
 import "../auth/sign_up_screen.dart";
-import '../dashboard/dashboard_screen.dart';
 import "../../widgets/main_app_screen.dart";
 
 class MySignInPage extends StatefulWidget {
@@ -44,9 +43,9 @@ class _MySignInPageState extends State<MySignInPage> {
 
       // ✅ Vérifie que le widget est toujours monté après l’attente
       if (!mounted) return;
-
       if (response.statusCode == 200 && response.data["token"] != null) {
         final token = response.data["token"];
+        final user = response.data["user"];
 
         // 🔒 Sauvegarde du token
         await SecureStorageService.saveToken(token);
@@ -54,6 +53,17 @@ class _MySignInPageState extends State<MySignInPage> {
         // ✅ Re-check après async gap
         if (!mounted) return;
         showSnackBar(context, "Connexion réussie ✅");
+        // ✅ Sauvegarde sécurisée du token et des infos utilisateur
+        await SecureStorageService.saveToken(token);
+        if (user != null) {
+          await SecureStorageService.saveUserData({
+            "id": user["id"],
+            "name": user["name"],
+            "email": user["email"],
+            "role": user["role"] ?? "user",
+            "createdAt": user["createdAt"],
+          });
+        }
 
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (context) => const MainAppScreen()),

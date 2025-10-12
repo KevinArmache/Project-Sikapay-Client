@@ -15,32 +15,40 @@ class MyWebhookPage extends StatefulWidget {
 }
 
 class _MyWebhookPageState extends State<MyWebhookPage> {
-  String? _token; // ✅ Déplace ici (dans le State)
-  List<String> _operators =
-      []; // ✅ Liste pour stocker les opérateurs sous forme de chaînes
-  String? _selectedOperator; // ✅ opérateur sélectionné
+  String? _token;
+  List<Map<String, dynamic>> _operators = [];
+  Map<String, dynamic>? _selectedOperator;
+  String? _label;
+  String? _endpoint;
+  Map<String, dynamic>? _userinfo;
+
   @override
   void initState() {
     super.initState();
     _initData();
+    _loadUserData();
   }
 
-  /// Charge le token puis récupère les opérateurs
+  // charger les infos user de secure storage
+  Future<void> _loadUserData() async {
+    final user = await SecureStorageService.getUserData();
+    setState(() => _userinfo = user);
+  }
+
+  /// 🔐 Charge le token puis récupère les opérateurs
   Future<void> _initData() async {
     await _loadToken();
     await getOperators(); // ✅ Appel seulement après le chargement du token
   }
 
-  /// Récupère le token depuis le SecureStorage
+  /// 🔐 Récupère le token depuis le SecureStorage
   Future<void> _loadToken() async {
     final token = await SecureStorageService.getToken();
-    setState(() {
-      _token = token;
-    });
+    setState(() => _token = token);
     print("🔑 Token chargé : $_token");
   }
 
-  /// Appel API pour récupérer les opérateurs
+  /// 📡 Appel API pour récupérer les opérateurs
   Future<void> getOperators() async {
     if (_token == null) {
       print("⚠️ Token non disponible, impossible d’appeler l’API.");
@@ -48,30 +56,96 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
     }
 
     try {
-      final response = await Dio().get(
-        'http://10.0.2.2:3000/api/operators/', // ✅ Corrigé
+      final dio = Dio(
+        BaseOptions(
+          baseUrl: 'http://10.0.2.2:3000/api',
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 20),
+        ),
+      );
+
+      final response = await dio.get(
+        '/operators',
         options: Options(headers: {'Authorization': 'Bearer $_token'}),
       );
-      // print("✅ Réponse opérateurs : ${response.data}");
-      // // ✅ Stocke dynamiquement la liste dans _operators en tant que List<String>
+
+      print("✅ Réponse opérateurs : ${response.data}");
       setState(() {
         if (response.data is List) {
-          _operators = List<String>.from(
-            (response.data as List).map((item) {
-              // Si chaque opérateur est un Map avec une clé 'name', on l'utilise,
-              // sinon on prend la représentation en chaîne.
-              if (item is Map && item.containsKey('name')) {
-                return item['name']?.toString() ?? '';
-              }
-              return item?.toString() ?? '';
-            }),
-          );
+          _operators = List<Map<String, dynamic>>.from(response.data);
         } else {
           _operators = [];
         }
       });
     } on DioException catch (e) {
       print("❌ Erreur Dio : ${e.response?.data ?? e.message}");
+    } catch (e) {
+      print("⚠️ Erreur inattendue : $e");
+    }
+  }
+
+  /// 🧩 Crée un webhook
+  Future<void> createWebhook() async {
+    if (_token == null) {
+      print("⚠️ Token non disponible, impossible d’appeler l’API.");
+      return;
+    }
+    print("user : $_userinfo");
+
+    if (_selectedOperator == null || _label == null || _endpoint == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Remplissez tous les champs avant de créer un webhook.",
+          ),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final dio = Dio(
+        BaseOptions(
+          baseUrl: 'http://10.0.2.2:3000/api',
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 20),
+          headers: {'Authorization': 'Bearer $_token'},
+        ),
+      );
+      print(
+        "🧩 Création du webhook avec : label=$_label, operator=${_selectedOperator?['id']}, endpoint=$_endpoint",
+      );
+      final response = await dio.post(
+        '/webhooks/create',
+        data: {
+          "label": _label,
+          "operator": _selectedOperator?['id'], // ✅ on envoie seulement l’ID
+          "endpoint": _endpoint,
+          "user":
+              _userinfo?['id'], // Envoyer les infos utilisateur si nécessaire
+        },
+      );
+
+      print("✅ Webhook créé avec succès : ${response.data}");
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Webhook créé avec succès ✅"),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } on DioException catch (e) {
+      print("❌ Erreur Dio : ${e.response?.data ?? e.message}");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Erreur : ${e.response?.data ?? e.message}"),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     } catch (e) {
       print("⚠️ Erreur inattendue : $e");
     }
@@ -91,7 +165,7 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
             ),
             AppSpacing.medium,
 
-            // ----------------- GridView -----------------
+            // ----------------- Statistiques -----------------
             GridView.count(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -122,20 +196,29 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
             ),
             AppSpacing.large,
 
-            DropdownForm(_operators, _selectedOperator),
+            // ----------------- Formulaire -----------------
+            DropdownForm(
+              operators: _operators,
+              selectedOperator: _selectedOperator,
+              onLabelChanged: (value) => setState(() => _label = value),
+              onOperatorChanged: (value) =>
+                  setState(() => _selectedOperator = value),
+              onEndpointChanged: (value) => setState(() => _endpoint = value),
+              onSubmit: createWebhook,
+            ),
             AppSpacing.large,
 
-            // -------------- Les webhooks --------------
+            // ----------------- Webhooks Configurés -----------------
             Container(
               width: double.infinity,
               decoration: BoxDecoration(
                 border: Border.all(color: Colors.grey.shade300),
                 borderRadius: BorderRadius.circular(8.0),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
+              child: const Padding(
+                padding: EdgeInsets.all(16.0),
                 child: Column(
-                  children: const [
+                  children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.start,
                       children: [
@@ -156,29 +239,12 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
                       status: true,
                       endpoint: 'https://example.com/webhook',
                       operator: 'John Doe',
-                      updateAt: "ldldmklmkl",
-                    ),
-                    AppSpacing.medium,
-                    MyWebhookCard(
-                      label: 'Webhook Label',
-                      status: true,
-                      endpoint: 'https://example.com/webhook',
-                      operator: 'John Doe',
-                      updateAt: "ldldmklmkl",
-                    ),
-                    AppSpacing.medium,
-                    MyWebhookCard(
-                      label: 'Webhook Label',
-                      status: true,
-                      endpoint: 'https://example.com/webhook',
-                      operator: 'John Doe',
-                      updateAt: "ldldmklmkl",
+                      updateAt: "2025-10-10",
                     ),
                   ],
                 ),
               ),
             ),
-
             AppSpacing.large,
             const JsonDataFormat(),
           ],

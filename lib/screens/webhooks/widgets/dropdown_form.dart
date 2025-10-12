@@ -2,10 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:myapp/utils/app_spacing.dart';
 
 class DropdownForm extends StatefulWidget {
-  final List<dynamic> operators; // ✅ Liste dynamique (vient de l’API)
-  final String? selectedOperator;
+  final List<Map<String, dynamic>> operators;
+  final Map<String, dynamic>? selectedOperator;
 
-  const DropdownForm(this.operators, this.selectedOperator, {super.key});
+  final Function(String label) onLabelChanged;
+  final Function(Map<String, dynamic>) onOperatorChanged;
+  final Function(String endpoint) onEndpointChanged;
+  final Future<void> Function() onSubmit;
+
+  const DropdownForm({
+    super.key,
+    required this.operators,
+    this.selectedOperator,
+    required this.onLabelChanged,
+    required this.onOperatorChanged,
+    required this.onEndpointChanged,
+    required this.onSubmit,
+  });
 
   @override
   State<DropdownForm> createState() => _DropdownFormState();
@@ -15,13 +28,13 @@ class _DropdownFormState extends State<DropdownForm> {
   bool _isExpanded = false;
   final TextEditingController _nomController = TextEditingController();
   final TextEditingController _urlController = TextEditingController();
-  String? _selectedOperator;
+  Map<String, dynamic>? _selectedOperator;
 
   @override
   void initState() {
     super.initState();
-    _urlController.text = 'https://votre-api.com/webhook';
     _selectedOperator = widget.selectedOperator;
+    _urlController.text = "https://votre-api.com/webhook";
   }
 
   @override
@@ -31,11 +44,7 @@ class _DropdownFormState extends State<DropdownForm> {
     super.dispose();
   }
 
-  void _toggleExpansion() {
-    setState(() {
-      _isExpanded = !_isExpanded;
-    });
-  }
+  void _toggleExpansion() => setState(() => _isExpanded = !_isExpanded);
 
   void _cancelForm() {
     setState(() {
@@ -45,21 +54,34 @@ class _DropdownFormState extends State<DropdownForm> {
     });
   }
 
-  void _saveForm() {
-    // 🔒 Tu peux ici envoyer les données au backend
-    print("Nom webhook: ${_nomController.text}");
-    print("Opérateur: $_selectedOperator");
-    print("URL: ${_urlController.text}");
+  Future<void> _saveForm() async {
+    final label = _nomController.text.trim();
+    final operator = _selectedOperator;
+    final endpoint = _urlController.text.trim();
+
+    if (label.isEmpty || operator == null || endpoint.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Tous les champs sont obligatoires.")),
+      );
+      return;
+    }
+
+    widget.onLabelChanged(label);
+    widget.onOperatorChanged(operator);
+    widget.onEndpointChanged(endpoint);
+
+    await widget.onSubmit();
     setState(() => _isExpanded = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
       decoration: BoxDecoration(
         border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(8.0),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: _isExpanded ? _buildExpandedForm() : _buildCollapsedState(),
     );
@@ -67,14 +89,14 @@ class _DropdownFormState extends State<DropdownForm> {
 
   Widget _buildCollapsedState() {
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(16),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           const Row(
             children: [
               Icon(Icons.add, color: Colors.black),
-              SizedBox(width: 8.0),
+              SizedBox(width: 8),
               Text(
                 'Ajouter un webhook',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -82,16 +104,16 @@ class _DropdownFormState extends State<DropdownForm> {
             ],
           ),
           ElevatedButton(
+            onPressed: _toggleExpansion,
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.black,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(4.0),
+                borderRadius: BorderRadius.circular(4),
               ),
             ),
-            onPressed: _toggleExpansion,
             child: const Text(
               'Nouveau',
-              style: TextStyle(color: Colors.white, fontSize: 18),
+              style: TextStyle(color: Colors.white, fontSize: 16),
             ),
           ),
         ],
@@ -101,7 +123,7 @@ class _DropdownFormState extends State<DropdownForm> {
 
   Widget _buildExpandedForm() {
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -112,7 +134,7 @@ class _DropdownFormState extends State<DropdownForm> {
               const Row(
                 children: [
                   Icon(Icons.add, color: Colors.black),
-                  SizedBox(width: 8.0),
+                  SizedBox(width: 8),
                   Text(
                     'Ajouter un webhook',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -120,16 +142,11 @@ class _DropdownFormState extends State<DropdownForm> {
                 ],
               ),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4.0),
-                  ),
-                ),
                 onPressed: _cancelForm,
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.black),
                 child: const Text(
                   'Annuler',
-                  style: TextStyle(color: Colors.white, fontSize: 18),
+                  style: TextStyle(color: Colors.white),
                 ),
               ),
             ],
@@ -137,15 +154,11 @@ class _DropdownFormState extends State<DropdownForm> {
           AppSpacing.large,
 
           // --- Nom du webhook ---
-          const Text(
-            'Nom *',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          ),
-          const SizedBox(height: 8),
+          _buildLabel("Nom *"),
           TextField(
             controller: _nomController,
             decoration: const InputDecoration(
-              hintText: 'Ex : mon site de vente de chaussures',
+              hintText: 'Ex : Mon site e-commerce',
               border: OutlineInputBorder(),
               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             ),
@@ -153,48 +166,34 @@ class _DropdownFormState extends State<DropdownForm> {
           AppSpacing.medium,
 
           // --- Opérateur ---
-          const Text(
-            'Opérateur *',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          ),
-          AppSpacing.small,
+          _buildLabel("Opérateur *"),
           Container(
-            width: double.infinity,
             decoration: BoxDecoration(
               border: Border.all(color: Colors.grey.shade400),
-              borderRadius: BorderRadius.circular(4.0),
+              borderRadius: BorderRadius.circular(4),
             ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12.0),
-              child: DropdownButton<String>(
-                value: _selectedOperator,
-                hint: const Text('Choisir...'),
-                isExpanded: true,
-                underline: const SizedBox(),
-                onChanged: (String? newValue) {
-                  setState(() {
-                    _selectedOperator = newValue;
-                  });
-                },
-                // ✅ Mapping dynamique des opérateurs reçus
-                items: widget.operators.map<DropdownMenuItem<String>>((op) {
-                  final name = op is Map ? op["name"] : op.toString();
-                  return DropdownMenuItem<String>(
-                    value: name,
-                    child: Text(name),
-                  );
-                }).toList(),
-              ),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: DropdownButton<Map<String, dynamic>>(
+              value: _selectedOperator,
+              hint: const Text('Choisir un opérateur...'),
+              isExpanded: true,
+              underline: const SizedBox(),
+              onChanged: (Map<String, dynamic>? newValue) {
+                setState(() => _selectedOperator = newValue);
+                if (newValue != null) widget.onOperatorChanged(newValue);
+              },
+              items: widget.operators.map((op) {
+                return DropdownMenuItem<Map<String, dynamic>>(
+                  value: op,
+                  child: Text(op['name'] ?? 'Sans nom'),
+                );
+              }).toList(),
             ),
           ),
           AppSpacing.medium,
 
-          // --- URL ---
-          const Text(
-            'URL Endpoint *',
-            style: TextStyle(fontWeight: FontWeight.w500),
-          ),
-          AppSpacing.small,
+          // --- URL Endpoint ---
+          _buildLabel("URL Endpoint *"),
           TextField(
             controller: _urlController,
             decoration: const InputDecoration(
@@ -202,29 +201,21 @@ class _DropdownFormState extends State<DropdownForm> {
               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             ),
           ),
-          const SizedBox(height: 20),
+          AppSpacing.large,
 
           // --- Bouton Enregistrer ---
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton(
+            child: ElevatedButton.icon(
+              onPressed: _saveForm,
+              icon: const Icon(Icons.save_alt_outlined, color: Colors.white),
+              label: const Text(
+                'Enregistrer',
+                style: TextStyle(color: Colors.white, fontSize: 16),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.black,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(4.0),
-                ),
-              ),
-              onPressed: _saveForm,
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.save_alt_outlined, color: Colors.white),
-                  SizedBox(width: 4.0),
-                  Text(
-                    'Enregistrer',
-                    style: TextStyle(color: Colors.white, fontSize: 16),
-                  ),
-                ],
+                padding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),
           ),
@@ -232,4 +223,12 @@ class _DropdownFormState extends State<DropdownForm> {
       ),
     );
   }
+
+  Widget _buildLabel(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(
+      text,
+      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+    ),
+  );
 }

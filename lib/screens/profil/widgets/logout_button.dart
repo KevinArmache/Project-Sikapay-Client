@@ -6,7 +6,7 @@ class LogoutButton extends StatelessWidget {
   const LogoutButton({super.key});
 
   Future<void> _logout(BuildContext context) async {
-    await SecureStorageService.deleteToken();
+    await SecureStorageService.clearStorage();
 
     if (!context.mounted) return;
 
