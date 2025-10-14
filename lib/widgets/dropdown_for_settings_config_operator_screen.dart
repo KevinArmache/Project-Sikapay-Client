@@ -51,7 +51,7 @@ class _OperatorConfigFormState extends State<OperatorConfigForm> {
       "country_code": _countryCodeController.text.trim(),
       "user_id": _userInfo?['id'],
     };
-    print("token : $_token");
+
     // await SecureStorageService.deleteToken();
     try {
       final response = await Dio().post(

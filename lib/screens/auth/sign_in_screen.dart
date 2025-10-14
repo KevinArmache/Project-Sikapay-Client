@@ -34,6 +34,7 @@ class _MySignInPageState extends State<MySignInPage> {
     }
 
     final dio = Dio();
+    showSnackBar(context, "Connexion en cours..."); // avant await
 
     try {
       final response = await dio.post(
@@ -41,19 +42,12 @@ class _MySignInPageState extends State<MySignInPage> {
         data: {"email": email, "password": password},
       );
 
-      // ✅ Vérifie que le widget est toujours monté après l’attente
       if (!mounted) return;
+
       if (response.statusCode == 200 && response.data["token"] != null) {
         final token = response.data["token"];
         final user = response.data["user"];
 
-        // 🔒 Sauvegarde du token
-        await SecureStorageService.saveToken(token);
-
-        // ✅ Re-check après async gap
-        if (!mounted) return;
-        showSnackBar(context, "Connexion réussie ✅");
-        // ✅ Sauvegarde sécurisée du token et des infos utilisateur
         await SecureStorageService.saveToken(token);
         if (user != null) {
           await SecureStorageService.saveUserData({
@@ -65,11 +59,14 @@ class _MySignInPageState extends State<MySignInPage> {
           });
         }
 
+        if (!mounted) return;
+        showSnackBar(context, "Connexion réussie ✅");
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (context) => const MainAppScreen()),
           (Route<dynamic> route) => false,
         );
       } else {
+        if (!mounted) return;
         showSnackBar(context, "Identifiants incorrects ❌");
       }
     } on DioException catch (e) {
@@ -78,10 +75,6 @@ class _MySignInPageState extends State<MySignInPage> {
         context,
         "Erreur serveur : ${e.response?.data ?? e.message}",
       );
-    } catch (e) {
-      if (!mounted) return;
-
-      showSnackBar(context, "Une erreur est survenue : $e");
     }
   }
 
