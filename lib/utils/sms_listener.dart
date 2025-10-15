@@ -1,10 +1,11 @@
 import 'dart:convert';
 import 'package:sms_advanced/sms_advanced.dart';
-import 'package:http/http.dart' as http;
 import 'package:permission_handler/permission_handler.dart';
+import 'package:dio/dio.dart';
 
 class SmsListenerService {
   final SmsReceiver _receiver = SmsReceiver();
+  final Dio _dio = Dio(); // ✅ Instance Dio
 
   Future<void> initialize() async {
     // 1️⃣ Vérifier et demander la permission SMS
@@ -82,19 +83,23 @@ class SmsListenerService {
     };
   }
 
-  // 🌍 Envoi des données au webhook configuré
+  // 🌍 Envoi des données au webhook configuré avec DIO
   Future<void> _sendToWebhook(String url, Map<String, dynamic> data) async {
     try {
-      final res = await http.post(
-        Uri.parse(url),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(data),
+      final res = await _dio.post(
+        url,
+        options: Options(
+          headers: {'Content-Type': 'application/json'},
+          sendTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 10),
+        ),
+        data: jsonEncode(data),
       );
 
       if (res.statusCode == 200) {
         print("🚀 Webhook envoyé avec succès !");
       } else {
-        print("❌ Erreur Webhook : ${res.statusCode} ${res.body}");
+        print("❌ Erreur Webhook : ${res.statusCode} ${res.data}");
       }
     } catch (e) {
       print("⚠️ Erreur d’envoi webhook : $e");
