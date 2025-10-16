@@ -101,6 +101,70 @@ class _SettingsConfigOperatorScreenState
     }
   }
 
+  /// 🗑️ Supprime un opérateur
+  Future<void> _deleteOperator(String operatorId, String name) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Confirmer la suppression"),
+        content: Text("Voulez-vous vraiment supprimer l'opérateur '$name' ?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text("Annuler"),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text("Supprimer"),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    try {
+      await _dio.delete(
+        '/operators/delete/$operatorId',
+        options: Options(headers: {'Authorization': 'Bearer $_token'}),
+      );
+
+      debugPrint("✅ Opérateur supprimé : $operatorId");
+
+      setState(() {
+        _operators.removeWhere((op) => op['id'] == operatorId);
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("✅ L’opérateur '$name' a été supprimé."),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } on DioException catch (e) {
+      debugPrint(
+        "❌ Erreur suppression opérateur : ${e.response?.data ?? e.message}",
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            "Erreur : ${e.response?.data.toString() ?? 'Échec de la suppression.'}",
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } catch (e) {
+      debugPrint("⚠️ Erreur inattendue : $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Erreur inattendue lors de la suppression."),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -138,8 +202,10 @@ class _SettingsConfigOperatorScreenState
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 12.0),
                           child: OperatorCard(
+                            id: op['id'] ?? '',
                             name: op['name'] ?? 'Inconnu',
                             isActive: isActive,
+                            country_code: op['country_code'] ?? 'N/A',
                             description:
                                 op['description'] ??
                                 "Aucune description fournie",
@@ -150,14 +216,14 @@ class _SettingsConfigOperatorScreenState
                               debugPrint("✏️ Modifier ${op['name']}");
                             },
                             onDelete: () {
-                              debugPrint("🗑️ Supprimer ${op['name']}");
+                              _deleteOperator(op['id'], op['name']);
                             },
                             onToggle: (value) {
                               debugPrint(
                                 "🔁 ${op['name']} => ${value ? 'Activé' : 'Désactivé'}",
                               );
-                              // TODO: requête PUT vers ton API pour changer l'état
                             },
+                            webhook: op['webhook']?['label'] ?? 'Aucun webhook',
                           ),
                         );
                       }),

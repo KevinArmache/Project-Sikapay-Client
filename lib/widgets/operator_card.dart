@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 class OperatorCard extends StatelessWidget {
+  final String id;
   final String name;
   final bool isActive;
+  final String country_code;
   final String description;
   final String prefix;
   final String senderPattern;
@@ -10,11 +12,14 @@ class OperatorCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final ValueChanged<bool> onToggle;
+  final String webhook;
 
   const OperatorCard({
     super.key,
+    required this.id,
     required this.name,
     required this.isActive,
+    required this.country_code,
     required this.description,
     required this.prefix,
     required this.senderPattern,
@@ -22,6 +27,7 @@ class OperatorCard extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onToggle,
+    required this.webhook,
   });
 
   @override
@@ -95,10 +101,10 @@ class OperatorCard extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(Icons.phone, color: Colors.redAccent, size: 16),
+                const Icon(Icons.phone_outlined, color: Colors.black, size: 16),
                 const SizedBox(width: 4),
                 Text(
-                  "Indicatif: $prefix",
+                  "Indicatif: $country_code",
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: Colors.grey[700],
                   ),
@@ -118,6 +124,7 @@ class OperatorCard extends StatelessWidget {
             _buildPatternBox(senderPattern),
 
             const SizedBox(height: 10),
+
             // --- Pattern Contenu ---
             Text(
               "PATTERN CONTENU",
@@ -127,6 +134,16 @@ class OperatorCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             _buildPatternBox(contentPattern, maxLines: 3),
+            // --- Webhook ---
+            const SizedBox(height: 10),
+            Text(
+              "WEBHOOK",
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: Colors.grey[700],
+              ),
+            ),
+            const SizedBox(height: 4),
+            _buildPatternBox(webhook),
 
             const SizedBox(height: 16),
             // --- Boutons ---
