@@ -18,15 +18,19 @@ class SettingsConfigOperatorScreen extends StatefulWidget {
 
 class _SettingsConfigOperatorScreenState
     extends State<SettingsConfigOperatorScreen> {
-  bool mpesaActive = true;
   String? _token;
   Map<String, dynamic>? _userInfo;
   List<Map<String, dynamic>> _operators = [];
-  late final Dio _dio;
+  late Dio _dio;
+  bool _loading = true;
 
   @override
-  void initState() async {
+  void initState() {
     super.initState();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
     await _loadToken();
     await _loadUserData();
     _setupDio();
@@ -80,52 +84,86 @@ class _SettingsConfigOperatorScreenState
       if (response.data is List) {
         setState(() {
           _operators = List<Map<String, dynamic>>.from(response.data);
+          _loading = false;
         });
       } else {
-        setState(() => _operators = []);
+        setState(() {
+          _operators = [];
+          _loading = false;
+        });
       }
     } on DioException catch (e) {
       debugPrint("❌ Erreur Dio opérateurs : ${e.response?.data ?? e.message}");
+      setState(() => _loading = false);
     } catch (e) {
       debugPrint("⚠️ Erreur inattendue opérateurs : $e");
+      setState(() => _loading = false);
     }
   }
 
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Configuration des opérateurs')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
-          child: ListView(
-            padding: const EdgeInsets.all(16.0),
-            children: [
-              InfoCard(
-                text:
-                    "Configurez ici les règles de reconnaissance pour chaque opérateur mobile money. Ces règles permettent d'identifier automatiquement les SMS de paiement reçus.",
-              ),
-              AppSpacing.large,
-              OperatorConfigForm(),
-              AppSpacing.large,
-              const Text(
-                'Configuration des opérateurs',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-              ),
-              AppSpacing.medium,
-              OperatorCard(
-                name: "M-Pesa",
-                isActive: mpesaActive,
-                description: "Détecte les SMS de confirmation M-Pesa",
-                prefix: "+254",
-                senderPattern: "M-PESA",
-                contentPattern:
-                    "Confirmed.*received.*from.*\\d+.*on.*Transaction ID:",
-                onEdit: () => debugPrint("Modifier M-Pesa"),
-                onDelete: () => debugPrint("Supprimer M-Pesa"),
-                onToggle: (value) => setState(() => mpesaActive = value),
-              ),
-            ],
-          ),
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: _fetchOperators,
+                  child: ListView(
+                    padding: const EdgeInsets.all(16.0),
+                    children: [
+                      InfoCard(
+                        text:
+                            "Configurez ici les règles de reconnaissance pour chaque opérateur mobile money. Ces règles permettent d'identifier automatiquement les SMS de paiement reçus.",
+                      ),
+                      AppSpacing.large,
+                      OperatorConfigForm(),
+                      AppSpacing.large,
+                      const Text(
+                        'Configuration des opérateurs',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      AppSpacing.medium,
+
+                      // 🟢 MAP DES OPÉRATEURS DYNAMIQUES
+                      ..._operators.map((op) {
+                        final isActive = op['active'] == true;
+
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12.0),
+                          child: OperatorCard(
+                            name: op['name'] ?? 'Inconnu',
+                            isActive: isActive,
+                            description:
+                                op['description'] ??
+                                "Aucune description fournie",
+                            prefix: op['prefix'] ?? '',
+                            senderPattern: op['sender_pattern'] ?? '',
+                            contentPattern: op['content_pattern'] ?? '',
+                            onEdit: () {
+                              debugPrint("✏️ Modifier ${op['name']}");
+                            },
+                            onDelete: () {
+                              debugPrint("🗑️ Supprimer ${op['name']}");
+                            },
+                            onToggle: (value) {
+                              debugPrint(
+                                "🔁 ${op['name']} => ${value ? 'Activé' : 'Désactivé'}",
+                              );
+                              // TODO: requête PUT vers ton API pour changer l'état
+                            },
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
         ),
       ),
     );
