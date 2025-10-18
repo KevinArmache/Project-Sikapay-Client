@@ -9,6 +9,7 @@ import 'package:flutter/gestures.dart';
 import '../auth/sign_in_screen.dart';
 import 'package:dio/dio.dart'; // 🔹 pour les requêtes HTTP
 import '../../utils/show_snack_bar.dart'; // ✅ import de la fonction globale
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class MySignUpPage extends StatefulWidget {
   const MySignUpPage({super.key});
@@ -57,7 +58,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
 
     try {
       final response = await dio.post(
-        'http://10.0.2.2:3000/api/users/signup',
+        '${dotenv.env['BASE_URL']}/api/users/signup',
         data: {
           "name": _nameController.text,
           "email": _emailController.text,

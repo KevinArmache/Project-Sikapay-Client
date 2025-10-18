@@ -5,10 +5,12 @@ import 'package:myapp/screens/dashboard/dashboard_screen.dart';
 import 'package:myapp/widgets/main_app_screen.dart';
 import 'package:myapp/screens/content/settings_config_operator_screen.dart';
 import 'package:myapp/utils/sms_listener.dart'; // ✅ Contient SmsListenerService
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  await dotenv.load(fileName: ".env");
   const storage = FlutterSecureStorage();
   final token = await storage.read(key: "auth_token");
 

@@ -10,6 +10,7 @@ import "../../utils/secure_storage_service.dart";
 import 'package:flutter/gestures.dart';
 import "../auth/sign_up_screen.dart";
 import "../../widgets/main_app_screen.dart";
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class MySignInPage extends StatefulWidget {
   const MySignInPage({super.key});
@@ -38,7 +39,7 @@ class _MySignInPageState extends State<MySignInPage> {
 
     try {
       final response = await dio.post(
-        'http://10.0.2.2:3000/api/users/signin',
+        '${dotenv.env['BASE_URL']}/api/users/signin',
         data: {"email": email, "password": password},
       );
 
