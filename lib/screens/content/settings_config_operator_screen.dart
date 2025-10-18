@@ -5,6 +5,7 @@ import '../../widgets/dropdown_for_settings_config_operator_screen.dart';
 import '../../widgets/operator_card.dart';
 import 'package:dio/dio.dart';
 import '../../utils/secure_storage_service.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class SettingsConfigOperatorScreen extends StatefulWidget {
   static const routeName = '/settings';
@@ -41,7 +42,7 @@ class _SettingsConfigOperatorScreenState
   void _setupDio() {
     _dio = Dio(
       BaseOptions(
-        baseUrl: 'http://10.0.2.2:3000/api',
+        baseUrl: '${dotenv.env['BASE_URL']}/api',
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 20),
       ),
