@@ -58,7 +58,7 @@ class _MySignUpPageState extends State<MySignUpPage> {
 
     try {
       final response = await dio.post(
-        '${dotenv.env['BASE_URL']}/api/users/signup',
+        '${dotenv.env['API_URL']}/api/users/signup',
         data: {
           "name": _nameController.text,
           "email": _emailController.text,

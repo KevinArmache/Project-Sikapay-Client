@@ -4,18 +4,31 @@ import 'package:myapp/screens/home_screen.dart';
 import 'package:myapp/screens/dashboard/dashboard_screen.dart';
 import 'package:myapp/widgets/main_app_screen.dart';
 import 'package:myapp/screens/content/settings_config_operator_screen.dart';
-import 'package:myapp/utils/sms_listener.dart'; // ✅ Contient SmsListenerService
+import 'package:myapp/utils/sms_listener.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:jwt_decoder/jwt_decoder.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   await dotenv.load(fileName: ".env");
+
   const storage = FlutterSecureStorage();
   final token = await storage.read(key: "auth_token");
 
-  final bool isLoggedIn = token != null;
+  bool isLoggedIn = false;
 
+  if (token != null) {
+    // Vérifie si le token est expiré
+    bool hasExpired = JwtDecoder.isExpired(token);
+    if (!hasExpired) {
+      isLoggedIn = true;
+    } else {
+      // Supprime le token expiré
+      await storage.delete(key: "auth_token");
+    }
+  }
+
+  // 🟢 Lance l’application avec le bon état de connexion
   runApp(MyApp(isLoggedIn: isLoggedIn));
 }
 
@@ -33,6 +46,7 @@ class MyApp extends StatelessWidget {
         primarySwatch: Colors.blue,
         scaffoldBackgroundColor: Colors.white,
       ),
+      // 🟢 Redirection vers la bonne page selon le token
       home: MainWrapper(isLoggedIn: isLoggedIn),
       routes: {
         '/dashboard': (context) => const MyDashboardPage(),
@@ -51,7 +65,7 @@ class MainWrapper extends StatefulWidget {
 }
 
 class _MainWrapperState extends State<MainWrapper> {
-  final SmsListenerService smsService = SmsListenerService(); // ✅ Corrigé
+  final SmsListenerService smsService = SmsListenerService();
 
   @override
   void initState() {
@@ -61,7 +75,7 @@ class _MainWrapperState extends State<MainWrapper> {
 
   Future<void> initSmsService() async {
     try {
-      await smsService.initialize(); // ✅ Appel correct à la méthode
+      await smsService.initialize();
       debugPrint("✅ Service SMS initialisé avec succès");
     } catch (e) {
       debugPrint("⚠️ Erreur d’initialisation du service SMS : $e");
@@ -70,6 +84,7 @@ class _MainWrapperState extends State<MainWrapper> {
 
   @override
   Widget build(BuildContext context) {
+    // 🟢 Si connecté → dashboard / sinon → login
     return widget.isLoggedIn ? const MainAppScreen() : const MyHomePage();
   }
 }

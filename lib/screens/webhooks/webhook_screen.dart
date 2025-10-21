@@ -6,6 +6,7 @@ import 'widgets/webhook_stat_card.dart';
 import './widgets/dropdown_form.dart';
 import 'widgets/webhook_card.dart';
 import 'widgets/webhook_json.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class MyWebhookPage extends StatefulWidget {
   const MyWebhookPage({super.key});
@@ -42,7 +43,7 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
   void _setupDio() {
     _dio = Dio(
       BaseOptions(
-        baseUrl: 'http://10.0.2.2:3000/api',
+        baseUrl: '${dotenv.get('BASE_URL')}/api',
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 20),
       ),

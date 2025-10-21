@@ -42,7 +42,7 @@ class _SettingsConfigOperatorScreenState
   void _setupDio() {
     _dio = Dio(
       BaseOptions(
-        baseUrl: '${dotenv.env['BASE_URL']}/api',
+        baseUrl: '${dotenv.env['API_URL']}/api',
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 20),
       ),

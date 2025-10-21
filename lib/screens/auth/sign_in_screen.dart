@@ -39,7 +39,7 @@ class _MySignInPageState extends State<MySignInPage> {
 
     try {
       final response = await dio.post(
-        '${dotenv.env['BASE_URL']}/api/users/signin',
+        '${dotenv.env['API_URL']}/api/users/signin',
         data: {"email": email, "password": password},
       );
 

@@ -3,6 +3,7 @@ import 'package:myapp/utils/app_spacing.dart';
 import 'package:dio/dio.dart';
 import 'package:myapp/utils/secure_storage_service.dart';
 import 'package:myapp/utils/show_snack_bar.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 /// Formulaire pour ajouter ou modifier un opérateur
 class OperatorConfigForm extends StatefulWidget {
@@ -55,7 +56,7 @@ class _OperatorConfigFormState extends State<OperatorConfigForm> {
     // await SecureStorageService.deleteToken();
     try {
       final response = await Dio().post(
-        'http://10.0.2.2:3000/api/operators/create',
+        '${dotenv.get('API_URL')}/api/operators',
         data: operatorData,
         options: Options(
           headers: {'Authorization': 'Bearer $_token'},
