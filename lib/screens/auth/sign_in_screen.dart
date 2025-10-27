@@ -69,13 +69,29 @@ class _MySignInPageState extends State<MySignInPage> {
       } else {
         if (!mounted) return;
         showSnackBar(context, "Identifiants incorrects ❌");
+        debugPrint('Erreur connexion: ${response.statusMessage}');
       }
     } on DioException catch (e) {
       if (!mounted) return;
+
+      // ✅ Affiche aussi dans la console VSCode
+      debugPrint("❌ DioException: ${e.toString()}");
+      if (e.response != null) {
+        debugPrint("🔹 Response data: ${e.response?.data}");
+        debugPrint("🔹 Status code: ${e.response?.statusCode}");
+      }
+
       showSnackBar(
         context,
         "Erreur serveur : ${e.response?.data ?? e.message}",
       );
+    } catch (e, stacktrace) {
+      // ✅ Pour capturer toute autre erreur inattendue
+      debugPrint("⚠️ Erreur inattendue: $e");
+      debugPrint("🧩 Stacktrace: $stacktrace");
+
+      if (!mounted) return;
+      showSnackBar(context, "Une erreur est survenue : $e ");
     }
   }
 

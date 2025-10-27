@@ -1,3 +1,4 @@
+// lib/services/sms_listener_service.dart
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -12,11 +13,10 @@ class SmsListenerService {
   final Dio _dio = Dio();
   String? _token;
   Map<String, dynamic>? _userInfo;
-
   final StreamController<SmsMessage> _smsController =
       StreamController<SmsMessage>.broadcast();
-  Stream<SmsMessage> get onSmsReceived => _smsController.stream;
 
+  Stream<SmsMessage> get onSmsReceived => _smsController.stream;
   List<OperatorConfig> _operators = [];
 
   /// =============================
@@ -27,16 +27,14 @@ class SmsListenerService {
       _token = await SecureStorageService.getToken();
       _userInfo = await SecureStorageService.getUserData();
 
-      if (_token == null) {
-        debugPrint("⚠️ Aucun token trouvé dans le SecureStorage.");
-      } else {
-        debugPrint("🔑 Token chargé avec succès.");
-      }
+      debugPrint(
+        _token == null
+            ? "⚠️ Aucun token trouvé dans le SecureStorage."
+            : "🔑 Token chargé avec succès.",
+      );
 
       if (_userInfo != null) {
-        debugPrint(
-          "👤 Données utilisateur chargées : ${_userInfo!['email'] ?? 'inconnu'}",
-        );
+        debugPrint("👤 Utilisateur : ${_userInfo!['email'] ?? 'inconnu'}");
       }
     } catch (e) {
       debugPrint("❌ Erreur lors du chargement du token/user data : $e");
@@ -49,16 +47,23 @@ class SmsListenerService {
   Future<void> initialize() async {
     await _loadAuthData();
     await _requestSmsPermission();
-    await _fetchOperatorsFromApi("${dotenv.get('API_URL')}/api/operators/$_userInfo[id]");
+    await _fetchOperatorsFromApi(
+      "${dotenv.get('API_URL')}/api/operators/${_userInfo!['id']}",
+    );
 
-    // Démarre l’écoute native des SMS
+    // Démarre l’écoute réelle des SMS
     _nativeReceiver.onSmsReceived?.listen((SmsMessage msg) {
-      debugPrint("📩 SMS reçu de ${msg.address} : ${msg.body}");
+      final sender = msg.address ?? "inconnu";
+      final body = msg.body ?? "";
+      print(
+        "📩 [SMS reçu] De: $sender | Contenu: $body",
+      ); // ✅ LOG visible sur Render
+
       _smsController.add(msg);
       _handleIncomingSms(msg);
     });
 
-    debugPrint("✅ SmsListenerService initialisé et en écoute.");
+    debugPrint("✅ SmsListenerService initialisé et en écoute réelle.");
   }
 
   /// =============================
@@ -77,7 +82,7 @@ class SmsListenerService {
   }
 
   /// =============================
-  /// 🌐 Chargement des opérateurs dynamiques
+  /// 🌐 Chargement des opérateurs
   /// =============================
   Future<void> _fetchOperatorsFromApi(String apiUrl) async {
     try {
@@ -95,18 +100,17 @@ class SmsListenerService {
 
       if (response.statusCode == 200 && response.data is List) {
         final List list = response.data;
-        _operators = list.map((op) {
-          return OperatorConfig(
-            name: op['name'] ?? '',
-            pattern: op['pattern'] ?? '',
-            webhook: op['webhook'] ?? '',
-          );
-        }).toList();
+        _operators = list
+            .map(
+              (op) => OperatorConfig(
+                name: op['name'] ?? '',
+                pattern: op['pattern'] ?? '',
+                webhook: op['webhook'] ?? '',
+              ),
+            )
+            .toList();
 
-        debugPrint("✅ ${_operators.length} opérateurs chargés depuis l’API.");
-        for (final op in _operators) {
-          debugPrint("   • ${op.name} → ${op.webhook}");
-        }
+        debugPrint("✅ ${_operators.length} opérateurs chargés.");
       } else {
         debugPrint(
           "⚠️ Réponse inattendue de l’API opérateurs : ${response.data}",
@@ -115,16 +119,6 @@ class SmsListenerService {
     } catch (e, stack) {
       debugPrint("❌ Erreur de chargement des opérateurs : $e\n$stack");
     }
-  }
-
-  /// =============================
-  /// 🧪 Simulation manuelle (utile sur émulateur)
-  /// =============================
-  void simulateIncomingSms({required String sender, required String body}) {
-    final fake = SmsMessage(sender, body);
-    debugPrint("🧪 Simulation SMS depuis $sender : $body");
-    _smsController.add(fake);
-    _handleIncomingSms(fake);
   }
 
   /// =============================
@@ -159,7 +153,6 @@ class SmsListenerService {
     final regex = RegExp(pattern);
     final match = regex.firstMatch(body);
     if (match == null) return {};
-
     return {
       "amount": match.group(1),
       "sender": match.group(2),
@@ -169,7 +162,7 @@ class SmsListenerService {
   }
 
   /// =============================
-  /// 🚀 Envoi vers le webhook correspondant
+  /// 🚀 Envoi vers le webhook
   /// =============================
   Future<void> _sendToWebhook(String url, Map<String, dynamic> data) async {
     if (data.isEmpty) {
@@ -190,14 +183,12 @@ class SmsListenerService {
       );
 
       if (res.statusCode == 200) {
-        debugPrint("🚀 Webhook envoyé avec succès à $url");
+        print("🚀 [Webhook] Envoi réussi à $url");
       } else {
-        debugPrint(
-          "❌ Erreur lors de l’envoi du webhook : ${res.statusCode} ${res.data}",
-        );
+        print("❌ [Webhook] Erreur: ${res.statusCode} → ${res.data}");
       }
     } catch (e) {
-      debugPrint("⚠️ Échec d’envoi vers le webhook $url : $e");
+      print("⚠️ [Webhook] Échec d’envoi vers $url : $e");
     }
   }
 
