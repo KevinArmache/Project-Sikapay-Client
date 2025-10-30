@@ -89,8 +89,8 @@ class _MainWrapperState extends State<MainWrapper> {
       if (!kReleaseMode && Platform.isAndroid) {
         await Future.delayed(const Duration(seconds: 2)); // petit délai
         smsService.simulateSms(
-          "+243810000000",
-          "Vous avez reçu 10 000 FC de John Doe via Airtel Money. ID: TX12345",
+          "M-PESA",
+          "Le depot effectue par 5135091 - TSHIYEMBE BEYA Felly5135091 a reussi Montant:30,00 USD Solde disponible:30,00 USD Reference de la transaction:CJ295380UY9 le 02-10-2025 a 13:49:10.",
         );
       }
     } catch (e) {
