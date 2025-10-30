@@ -1,16 +1,19 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:myapp/screens/auth/widgets/logo_widget.dart';
-import '../../utils/app_spacing.dart';
-import 'widgets/logo_text.dart';
-import '../../utils/app_colors.dart';
-import 'widgets/my_text_field_widget.dart';
-import "package:dio/dio.dart";
-import "../../utils/show_snack_bar.dart"; // ✅ import de la fonction globale
-import "../../utils/secure_storage_service.dart";
 import 'package:flutter/gestures.dart';
-import "../auth/sign_up_screen.dart";
-import "../../widgets/main_app_screen.dart";
+import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+// 🧱 Imports internes
+import '../../utils/app_colors.dart';
+import '../../utils/app_spacing.dart';
+import '../../utils/show_snack_bar.dart';
+import '../../utils/secure_storage_service.dart';
+import '../../widgets/main_app_screen.dart';
+import 'widgets/logo_widget.dart';
+import 'widgets/logo_text.dart';
+import 'widgets/my_text_field_widget.dart';
+import 'sign_up_screen.dart';
 
 class MySignInPage extends StatefulWidget {
   const MySignInPage({super.key});
@@ -23,75 +26,89 @@ class _MySignInPageState extends State<MySignInPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
+  /// 🔑 Connexion de l'utilisateur
   Future<void> _submitForm() async {
+    final apiUrl = dotenv.env['API_URL'];
+    debugPrint("🔍 API_URL: $apiUrl");
+    debugPrint("➡️ URL finale: $apiUrl/api/users/signin");
+
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
 
-    // ✅ Vérification des champs
     if (email.isEmpty || password.isEmpty) {
       if (!mounted) return;
       showSnackBar(context, "Veuillez remplir tous les champs");
       return;
     }
 
+    showSnackBar(context, "Connexion en cours...");
     final dio = Dio();
-    showSnackBar(context, "Connexion en cours..."); // avant await
 
     try {
       final response = await dio.post(
-        '${dotenv.env['API_URL']}/api/users/signin',
+        '$apiUrl/api/users/signin',
         data: {"email": email, "password": password},
       );
 
-      if (!mounted) return;
+      debugPrint("response.data: ${response.data}");
 
-      if (response.statusCode == 200 && response.data["token"] != null) {
-        final token = response.data["token"];
-        final user = response.data["user"];
-
-        await SecureStorageService.saveToken(token);
-        if (user != null) {
-          await SecureStorageService.saveUserData({
-            "id": user["id"],
-            "name": user["name"],
-            "email": user["email"],
-            "role": user["role"] ?? "user",
-            "createdAt": user["createdAt"],
-          });
+      // 🔍 Assurer que la réponse est bien en JSON
+      dynamic responseData = response.data;
+      if (responseData is String) {
+        try {
+          responseData = jsonDecode(responseData);
+        } catch (e) {
+          debugPrint("⚠️ Erreur de parsing JSON: $e");
+          showSnackBar(context, "Réponse inattendue du serveur");
+          return;
         }
+      }
 
-        if (!mounted) return;
-        showSnackBar(context, "Connexion réussie ✅");
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const MainAppScreen()),
-          (Route<dynamic> route) => false,
-        );
-      } else {
-        if (!mounted) return;
+      final token = responseData["token"];
+      var user = responseData["user"];
+
+      if (token == null || user == null) {
         showSnackBar(context, "Identifiants incorrects ❌");
-        debugPrint('Erreur connexion: ${response.statusMessage}');
+        return;
       }
-    } on DioException catch (e) {
+
+      // 🧩 Si le user est une chaîne JSON
+      if (user is String) {
+        try {
+          user = jsonDecode(user);
+        } catch (e) {
+          debugPrint("⚠️ Erreur de décodage du user: $e");
+        }
+      }
+
+      await SecureStorageService.saveToken(token);
+      if (user is Map) {
+        await SecureStorageService.saveUserData({
+          "id": user["id"],
+          "name": user["name"],
+          "email": user["email"],
+          "role": user["role"] ?? "user",
+          "createdAt": user["createdAt"],
+        });
+      }
+
       if (!mounted) return;
+      showSnackBar(context, "Connexion réussie ✅");
 
-      // ✅ Affiche aussi dans la console VSCode
-      debugPrint("❌ DioException: ${e.toString()}");
-      if (e.response != null) {
-        debugPrint("🔹 Response data: ${e.response?.data}");
-        debugPrint("🔹 Status code: ${e.response?.statusCode}");
-      }
-
-      showSnackBar(
-        context,
-        "Erreur serveur : ${e.response?.data ?? e.message}",
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const MainAppScreen()),
+        (_) => false,
       );
+    } on DioException catch (e) {
+      debugPrint("❌ DioException: ${e.toString()}");
+      final message = e.response?.data is Map
+          ? e.response?.data["message"]
+          : e.response?.data.toString();
+      showSnackBar(context, "Erreur serveur : $message");
     } catch (e, stacktrace) {
-      // ✅ Pour capturer toute autre erreur inattendue
       debugPrint("⚠️ Erreur inattendue: $e");
       debugPrint("🧩 Stacktrace: $stacktrace");
-
-      if (!mounted) return;
-      showSnackBar(context, "Une erreur est survenue : $e ");
+      showSnackBar(context, "Une erreur est survenue : $e");
     }
   }
 
@@ -111,8 +128,9 @@ class _MySignInPageState extends State<MySignInPage> {
               AppSpacing.small,
               const SubtitleText(),
               AppSpacing.large,
+
               const Text(
-                'Connectez-vous ',
+                'Connectez-vous',
                 style: TextStyle(
                   fontSize: 25,
                   fontWeight: FontWeight.bold,
@@ -125,7 +143,7 @@ class _MySignInPageState extends State<MySignInPage> {
                 style: TextStyle(color: AppColors.secondaryText),
               ),
               AppSpacing.large,
-              // Premier champ
+
               MyTextFieldWidget(
                 labelText: 'Adresse e-mail',
                 hintText: 'Entrez votre adresse e-mail',
@@ -134,18 +152,22 @@ class _MySignInPageState extends State<MySignInPage> {
                 controller: _emailController,
               ),
               AppSpacing.medium,
-              // Deuxième champ (par exemple mot de passe)
+
               MyTextFieldWidget(
                 labelText: 'Mot de passe',
                 hintText: 'Entrez votre mot de passe',
                 prefixIcon: Icons.lock,
-                keyboardType: TextInputType.text,
                 obscureText: true,
                 controller: _passwordController,
               ),
               AppSpacing.medium,
+
               ElevatedButton.icon(
-                onPressed: _submitForm, // 🔹 ici on appelle la méthode
+                onPressed: _submitForm,
+                icon: const Icon(
+                  Icons.arrow_forward,
+                  color: AppColors.textcolor,
+                ),
                 label: const Text(
                   'Connectez-vous',
                   style: TextStyle(
@@ -153,10 +175,6 @@ class _MySignInPageState extends State<MySignInPage> {
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
-                ),
-                icon: const Icon(
-                  Icons.arrow_forward,
-                  color: AppColors.textcolor,
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
@@ -167,9 +185,9 @@ class _MySignInPageState extends State<MySignInPage> {
                 ),
               ),
               AppSpacing.large,
+
               Center(
                 child: RichText(
-                  textAlign: TextAlign.center,
                   text: TextSpan(
                     style: const TextStyle(fontSize: 14, color: Colors.grey),
                     children: [
@@ -182,17 +200,13 @@ class _MySignInPageState extends State<MySignInPage> {
                           decoration: TextDecoration.underline,
                         ),
                         recognizer: TapGestureRecognizer()
-                          ..onTap = () {
-                            // Navigation vers la page login
-                            Navigator.pushAndRemoveUntil(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const MySignUpPage(),
-                              ),
-                              (route) =>
-                                  false, // supprime toutes les pages précédentes
-                            );
-                          },
+                          ..onTap = () => Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const MySignUpPage(),
+                            ),
+                            (_) => false,
+                          ),
                       ),
                     ],
                   ),
@@ -207,9 +221,9 @@ class _MySignInPageState extends State<MySignInPage> {
   }
 }
 
-/// Widgets existants :
 class SubtitleText extends StatelessWidget {
   const SubtitleText({super.key});
+
   @override
   Widget build(BuildContext context) {
     return const Text(

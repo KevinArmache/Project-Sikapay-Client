@@ -7,10 +7,14 @@ import 'package:myapp/screens/content/settings_config_operator_screen.dart';
 import 'package:myapp/utils/sms_listener.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
+import 'package:flutter/foundation.dart'; // ✅ pour kReleaseMode
+import 'dart:io'; // ✅ pour détecter si on est sur un émulateur
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: ".env");
+  debugPrint("✅ .env chargé !");
+  debugPrint("🌍 API_URL = ${dotenv.env['API_URL']}");
 
   const storage = FlutterSecureStorage();
   final token = await storage.read(key: "auth_token");
@@ -73,10 +77,22 @@ class _MainWrapperState extends State<MainWrapper> {
     initSmsService();
   }
 
+  /// =============================
+  /// 🚀 Initialisation du service SMS
+  /// =============================
   Future<void> initSmsService() async {
     try {
       await smsService.initialize();
       debugPrint("✅ Service SMS initialisé avec succès");
+
+      // 🧪 Simulation automatique sur l’émulateur Android (mode debug)
+      if (!kReleaseMode && Platform.isAndroid) {
+        await Future.delayed(const Duration(seconds: 2)); // petit délai
+        smsService.simulateSms(
+          "+243810000000",
+          "Vous avez reçu 10 000 FC de John Doe via Airtel Money. ID: TX12345",
+        );
+      }
     } catch (e) {
       debugPrint("⚠️ Erreur d’initialisation du service SMS : $e");
     }

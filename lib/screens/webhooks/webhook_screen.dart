@@ -43,7 +43,7 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
   void _setupDio() {
     _dio = Dio(
       BaseOptions(
-        baseUrl: '${dotenv.get('BASE_URL')}/api',
+        baseUrl: '${dotenv.get('API_URL')}/api',
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 20),
       ),

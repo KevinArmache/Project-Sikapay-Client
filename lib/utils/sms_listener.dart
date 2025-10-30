@@ -1,4 +1,5 @@
 // lib/services/sms_listener_service.dart
+
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -11,13 +12,15 @@ import '../../utils/secure_storage_service.dart';
 class SmsListenerService {
   final SmsReceiver _nativeReceiver = SmsReceiver();
   final Dio _dio = Dio();
+
   String? _token;
   Map<String, dynamic>? _userInfo;
+  List<OperatorConfig> _operators = [];
+
   final StreamController<SmsMessage> _smsController =
       StreamController<SmsMessage>.broadcast();
 
   Stream<SmsMessage> get onSmsReceived => _smsController.stream;
-  List<OperatorConfig> _operators = [];
 
   /// =============================
   /// 🔐 Chargement des données locales
@@ -37,7 +40,7 @@ class SmsListenerService {
         debugPrint("👤 Utilisateur : ${_userInfo!['email'] ?? 'inconnu'}");
       }
     } catch (e) {
-      debugPrint("❌ Erreur lors du chargement du token/user data : $e");
+      debugPrint("❌ Erreur lors du chargement des données locales : $e");
     }
   }
 
@@ -47,23 +50,28 @@ class SmsListenerService {
   Future<void> initialize() async {
     await _loadAuthData();
     await _requestSmsPermission();
+
+    final userId = _userInfo?['id'];
+    if (userId == null) {
+      debugPrint("❌ Impossible d'initialiser : utilisateur introuvable.");
+      return;
+    }
+
     await _fetchOperatorsFromApi(
-      "${dotenv.get('API_URL')}/api/operators/${_userInfo!['id']}",
+      "${dotenv.get('API_URL')}/api/operators/$userId",
     );
 
-    // Démarre l’écoute réelle des SMS
+    // Démarrage de l’écoute réelle des SMS
     _nativeReceiver.onSmsReceived?.listen((SmsMessage msg) {
       final sender = msg.address ?? "inconnu";
       final body = msg.body ?? "";
-      print(
-        "📩 [SMS reçu] De: $sender | Contenu: $body",
-      ); // ✅ LOG visible sur Render
+      debugPrint("📩 [SMS reçu] De: $sender | Contenu: $body");
 
       _smsController.add(msg);
       _handleIncomingSms(msg);
     });
 
-    debugPrint("✅ SmsListenerService initialisé et en écoute réelle.");
+    debugPrint("✅ SmsListenerService initialisé et en écoute.");
   }
 
   /// =============================
@@ -74,6 +82,7 @@ class SmsListenerService {
     if (!status.isGranted) {
       status = await Permission.sms.request();
     }
+
     if (!status.isGranted) {
       debugPrint(
         "❌ Permission SMS refusée. Impossible d’écouter les messages.",
@@ -86,7 +95,7 @@ class SmsListenerService {
   /// =============================
   Future<void> _fetchOperatorsFromApi(String apiUrl) async {
     try {
-      debugPrint("🌍 Récupération des opérateurs depuis $apiUrl ...");
+      debugPrint("🌍 Chargement des opérateurs depuis $apiUrl...");
 
       final response = await _dio.get(
         apiUrl,
@@ -99,25 +108,22 @@ class SmsListenerService {
       );
 
       if (response.statusCode == 200 && response.data is List) {
-        final List list = response.data;
-        _operators = list
+        final List operatorsData = response.data;
+        _operators = operatorsData
             .map(
               (op) => OperatorConfig(
                 name: op['name'] ?? '',
                 pattern: op['pattern'] ?? '',
-                webhook: op['webhook'] ?? '',
               ),
             )
             .toList();
 
-        debugPrint("✅ ${_operators.length} opérateurs chargés.");
+        debugPrint("✅ ${_operators.length} opérateur(s) chargé(s).");
       } else {
-        debugPrint(
-          "⚠️ Réponse inattendue de l’API opérateurs : ${response.data}",
-        );
+        debugPrint("⚠️ Réponse inattendue : ${response.data}");
       }
-    } catch (e, stack) {
-      debugPrint("❌ Erreur de chargement des opérateurs : $e\n$stack");
+    } catch (e) {
+      debugPrint("❌ Erreur de chargement des opérateurs : $e");
     }
   }
 
@@ -128,51 +134,70 @@ class SmsListenerService {
     final body = msg.body ?? "";
     final sender = msg.address ?? "unknown";
 
-    debugPrint("🔎 Analyse du SMS de $sender : $body");
+    debugPrint("🔎 Analyse du SMS de $sender...");
 
-    final op = _detectOperator(body);
-    if (op != null) {
-      debugPrint("✅ Correspond à l’opérateur : ${op.name}");
-      final parsed = _parseSms(body, op.pattern);
-      debugPrint("📦 Données extraites : $parsed");
-      _sendToWebhook(op.webhook, parsed);
-    } else {
+    final operator = _detectOperator(body);
+    if (operator == null) {
       debugPrint("⚠️ Aucun opérateur reconnu pour ce message.");
+      return;
     }
+
+    debugPrint("✅ Correspond à l’opérateur : ${operator.name}");
+    final parsedData = _parseSms(body, operator.pattern);
+
+    debugPrint("📦 Données extraites : $parsedData");
+
+    _sendToBackend({
+      "sender": sender,
+      "content": body,
+      "amount": parsedData["amount"],
+      "transaction_id": parsedData["transaction_id"],
+      "operator_name": operator.name,
+      "received_at": DateTime.now().toIso8601String(),
+    });
   }
 
+  /// =============================
+  /// 🔎 Détection de l’opérateur via regex
+  /// =============================
   OperatorConfig? _detectOperator(String body) {
-    for (var op in _operators) {
-      final regex = RegExp(op.pattern);
-      if (regex.hasMatch(body)) return op;
-    }
-    return null;
+    return _operators
+            .firstWhere(
+              (op) => RegExp(op.pattern).hasMatch(body),
+              orElse: () => OperatorConfig(name: '', pattern: ''),
+            )
+            .name
+            .isNotEmpty
+        ? _operators.firstWhere((op) => RegExp(op.pattern).hasMatch(body))
+        : null;
   }
 
+  /// =============================
+  /// 🧩 Parsing du SMS avec le pattern
+  /// =============================
   Map<String, dynamic> _parseSms(String body, String pattern) {
     final regex = RegExp(pattern);
     final match = regex.firstMatch(body);
+
     if (match == null) return {};
+
     return {
       "amount": match.group(1),
-      "sender": match.group(2),
+      "transaction_id": match.group(2),
       "raw": body,
       "timestamp": DateTime.now().toIso8601String(),
     };
   }
 
   /// =============================
-  /// 🚀 Envoi vers le webhook
+  /// 🗄️ Envoi du message vers le backend Sikapay
   /// =============================
-  Future<void> _sendToWebhook(String url, Map<String, dynamic> data) async {
-    if (data.isEmpty) {
-      debugPrint("⚠️ Aucune donnée à envoyer au webhook ($url).");
-      return;
-    }
+  Future<void> _sendToBackend(Map<String, dynamic> data) async {
+    final apiUrl = "${dotenv.get('API_URL')}/api/messages";
 
     try {
       final res = await _dio.post(
-        url,
+        apiUrl,
         data: jsonEncode(data),
         options: Options(
           headers: {
@@ -182,18 +207,31 @@ class SmsListenerService {
         ),
       );
 
-      if (res.statusCode == 200) {
-        print("🚀 [Webhook] Envoi réussi à $url");
+      if (res.statusCode == 200 || res.statusCode == 201) {
+        debugPrint("✅ Message enregistré sur le backend Sikapay.");
       } else {
-        print("❌ [Webhook] Erreur: ${res.statusCode} → ${res.data}");
+        debugPrint("⚠️ Erreur backend (${res.statusCode}): ${res.data}");
       }
     } catch (e) {
-      print("⚠️ [Webhook] Échec d’envoi vers $url : $e");
+      debugPrint("❌ Erreur lors de l’envoi du message au backend : $e");
     }
   }
 
+  /// =============================
+  /// 🧹 Nettoyage du listener
+  /// =============================
   void dispose() {
     _smsController.close();
+  }
+
+  /// =============================
+  /// 🧪 Simulation d’un SMS reçu (mode debug)
+  /// =============================
+  void simulateSms(String sender, String body) {
+    final fakeMessage = SmsMessage(sender, body);
+    print("🧪 Simulation d’un SMS reçu : $body");
+    _smsController.add(fakeMessage);
+    _handleIncomingSms(fakeMessage);
   }
 }
 
@@ -203,11 +241,6 @@ class SmsListenerService {
 class OperatorConfig {
   final String name;
   final String pattern;
-  final String webhook;
 
-  OperatorConfig({
-    required this.name,
-    required this.pattern,
-    required this.webhook,
-  });
+  OperatorConfig({required this.name, required this.pattern});
 }
