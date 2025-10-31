@@ -1,57 +1,118 @@
 import 'package:flutter/material.dart';
 import './widgets/message_card.dart';
-import '../../utils/app_spacing.dart';
+import 'package:dio/dio.dart';
+import '../../utils/secure_storage_service.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-class MyMessagePage extends StatelessWidget {
+class MyMessagePage extends StatefulWidget {
   const MyMessagePage({super.key});
 
   @override
+  State<MyMessagePage> createState() => _MyMessagePageState();
+}
+
+class _MyMessagePageState extends State<MyMessagePage> {
+  List<Map<String, dynamic>> messages = [];
+  String? _token;
+  Map<String, dynamic>? _userInfo;
+  bool isLoading = true;
+  final dio = Dio();
+
+  @override
+  void initState() async {
+    super.initState();
+    fetchMessages();
+    await _loadToken();
+    await _loadUserData();
+  }
+
+  /// 🔑 Charge le token depuis le SecureStorage
+  Future<void> _loadToken() async {
+    final token = await SecureStorageService.getToken();
+    if (token == null) {
+      debugPrint("⚠️ Aucun token trouvé");
+      return;
+    }
+    setState(() => _token = token);
+    debugPrint("🔑 Token chargé : $token");
+  }
+
+  /// 👤 Charge les infos utilisateur
+  Future<void> _loadUserData() async {
+    final user = await SecureStorageService.getUserData();
+    if (user != null) {
+      setState(() => _userInfo = user);
+    }
+  }
+
+  Future<void> fetchMessages() async {
+    try {
+      final response = await dio.get(
+        '${dotenv.get('API_URL')}/api/messages/${_userInfo?['id']}',
+      );
+      // ⚙️ Ton backend doit renvoyer une liste JSON du type :
+      // [
+      //   {
+      //     "operateur": "M-Pesa",
+      //     "montant": 25000,
+      //     "devise": "KSH",
+      //     "expediteur": "254712345678",
+      //     "reference": "QK123456789",
+      //     "date": "25/09/2024 14:45",
+      //     "message": "Vous avez reçu 25000 KSH de ..."
+      //   },
+      //   ...
+      // ]
+      print("📨 Messages reçus du backend : ${response.data}");
+      if (response.statusCode == 200) {
+        setState(() {
+          messages = List<Map<String, dynamic>>.from(response.data);
+          isLoading = false;
+        });
+      } else {
+        throw Exception('Erreur serveur: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('❌ Erreur lors du chargement des messages: $e');
+      setState(() => isLoading = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // ❌ SUPPRIMEZ Scaffold et AppBar
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (messages.isEmpty) {
+      return const Center(
+        child: Text(
+          'Aucun message trouvé 📭',
+          style: TextStyle(fontSize: 16, color: Colors.grey),
+        ),
+      );
+    }
+
     return Center(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: 600),
-        child: ListView(
-          padding: EdgeInsets.all(16.0),
-          children: [
-            const Text(
-              'Boite de reception',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            AppSpacing.medium,
-            PaymentCard(
-              operateur: 'M-Pesa',
-              montant: 25000,
-              devise: 'KSH',
-              expediteur: '254712345678',
-              reference: 'QK123456789',
-              date: '25/09/2024 14:45',
-            ),
-            PaymentCard(
-              operateur: 'M-Pesa',
-              montant: 25000,
-              devise: 'KSH',
-              expediteur: '254712345678',
-              reference: 'QK123456789',
-              date: '25/09/2024 14:45',
-            ),
-            PaymentCard(
-              operateur: 'M-Pesa',
-              montant: 25000,
-              devise: 'KSH',
-              expediteur: '254712345678',
-              reference: 'QK123456789',
-              date: '25/09/2024 14:45',
-            ),
-            PaymentCard(
-              operateur: 'M-Pesa',
-              montant: 25000,
-              devise: 'KSH',
-              expediteur: '254712345678',
-              reference: 'QK123456789',
-              date: '25/09/2024 14:45',
-            ),
-          ],
+        constraints: const BoxConstraints(maxHeight: 600),
+        child: ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: messages.length,
+          itemBuilder: (context, index) {
+            final msg = messages[index];
+            return PaymentCard(
+              operateur: msg['operateur'] ?? 'Inconnu',
+              montant: (msg['montant'] is num)
+                  ? msg['montant'].toDouble()
+                  : double.tryParse(msg['montant'].toString()) ?? 0.0,
+              devise: msg['devise'] ?? '',
+              expediteur: msg['expediteur'] ?? '',
+              reference: msg['reference'] ?? '',
+              date: msg['date'] ?? '',
+              message: msg['message'] ?? '',
+            );
+          },
         ),
       ),
     );

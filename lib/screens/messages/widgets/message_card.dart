@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-// Widget super simple
 class PaymentCard extends StatelessWidget {
   final String operateur;
   final double montant;
@@ -8,6 +7,7 @@ class PaymentCard extends StatelessWidget {
   final String expediteur;
   final String reference;
   final String date;
+  final String message; // ✅ Ajout du message complet
 
   const PaymentCard({
     super.key,
@@ -17,11 +17,14 @@ class PaymentCard extends StatelessWidget {
     required this.expediteur,
     required this.reference,
     required this.date,
+    required this.message, // ✅
   });
 
   @override
   Widget build(BuildContext context) {
     return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -65,6 +68,15 @@ class PaymentCard extends StatelessWidget {
             Text(
               date,
               style: const TextStyle(color: Colors.grey, fontSize: 12),
+            ),
+
+            const SizedBox(height: 12),
+
+            // ✅ Ligne 5: Message complet
+            const Divider(),
+            Text(
+              message,
+              style: const TextStyle(fontSize: 14, color: Colors.black87),
             ),
           ],
         ),

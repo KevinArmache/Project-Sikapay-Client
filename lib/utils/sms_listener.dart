@@ -97,6 +97,7 @@ class SmsListenerService {
     final data = {
       "sender": sender,
       "content": body,
+      "user_id": _userInfo?['id'],
       "received_at": DateTime.now().toIso8601String(),
     };
 
@@ -113,7 +114,7 @@ class SmsListenerService {
       );
 
       if (res.statusCode == 200 || res.statusCode == 201) {
-        print("✅ SMS enregistré sur le backend Sikapay !");
+        print("✅ SMS enregistré et envoyer au backend. ${res.data}");
       } else {
         print("⚠️ Erreur backend (${res.statusCode}) : ${res.data}");
       }
