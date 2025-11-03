@@ -10,8 +10,9 @@
 
     <application
         android:usesCleartextTraffic="true"     
-        android:label="myapp"
+       android:label="Sikapay"
         android:name="${applicationName}"
+            android:requestLegacyExternalStorage="true"
         android:icon="@mipmap/ic_launcher">
 
         <!-- ❌ Supprimé : le receiver obsolète com.shounakmulay.telephony.sms.SmsReceiver -->

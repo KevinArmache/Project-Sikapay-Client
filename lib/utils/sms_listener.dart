@@ -35,8 +35,9 @@ class SmsListenerService {
             ? "⚠️ Aucun token trouvé dans le SecureStorage."
             : "🔑 Token chargé avec succès !",
       );
-      if (_userInfo != null)
+      if (_userInfo != null) {
         print("👤 Utilisateur : ${_userInfo!['email'] ?? 'inconnu'}");
+      }
       print("✅ [OK] Données locales prêtes.\n");
     } catch (e) {
       print("❌ Erreur lors du chargement des données locales : $e");
@@ -98,6 +99,7 @@ class SmsListenerService {
       "sender": sender,
       "content": body,
       "user_id": _userInfo?['id'],
+
       "received_at": DateTime.now().toIso8601String(),
     };
 

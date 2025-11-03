@@ -19,11 +19,16 @@ class _MyMessagePageState extends State<MyMessagePage> {
   final dio = Dio();
 
   @override
-  void initState() async {
+  void initState() {
     super.initState();
-    fetchMessages();
+    _initialize(); // Appel sans await
+  }
+
+  /// 🔧 Fonction d'initialisation asynchrone
+  Future<void> _initialize() async {
     await _loadToken();
     await _loadUserData();
+    await fetchMessages(); // place-la ici pour être sûre que _userInfo est chargé
   }
 
   /// 🔑 Charge le token depuis le SecureStorage
@@ -49,6 +54,7 @@ class _MyMessagePageState extends State<MyMessagePage> {
     try {
       final response = await dio.get(
         '${dotenv.get('API_URL')}/api/messages/${_userInfo?['id']}',
+        options: Options(headers: {'Authorization': 'Bearer $_token'}),
       );
       // ⚙️ Ton backend doit renvoyer une liste JSON du type :
       // [
@@ -102,15 +108,15 @@ class _MyMessagePageState extends State<MyMessagePage> {
           itemBuilder: (context, index) {
             final msg = messages[index];
             return PaymentCard(
-              operateur: msg['operateur'] ?? 'Inconnu',
-              montant: (msg['montant'] is num)
-                  ? msg['montant'].toDouble()
-                  : double.tryParse(msg['montant'].toString()) ?? 0.0,
-              devise: msg['devise'] ?? '',
-              expediteur: msg['expediteur'] ?? '',
+              operateur: msg['sender'] ?? 'Inconnu',
+              montant: (msg['amount'] is num)
+                  ? msg['amount'].toDouble()
+                  : double.tryParse(msg['amount'].toString()) ?? 0.0,
+              devise: msg['currency'] ?? '',
+              expediteur: msg['sender'] ?? '',
               reference: msg['reference'] ?? '',
-              date: msg['date'] ?? '',
-              message: msg['message'] ?? '',
+              date: msg['receued_at'] ?? '',
+              message: msg['content'] ?? '',
             );
           },
         ),
