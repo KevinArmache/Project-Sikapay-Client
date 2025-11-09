@@ -9,8 +9,12 @@ import 'package:sms_advanced/sms_advanced.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../../utils/secure_storage_service.dart';
 
+import 'package:flutter/services.dart'; // Ajoute ça tout en haut si pas encore fait
+
 class SmsListenerService {
   final SmsReceiver _nativeReceiver = SmsReceiver();
+  static const platform = MethodChannel('sikapay/sms');
+
   final Dio _dio = Dio();
 
   String? _token;
@@ -48,6 +52,20 @@ class SmsListenerService {
   /// 🧩 Initialisation du listener
   /// ==============================
   Future<void> initialize() async {
+    platform.setMethodCallHandler((call) async {
+      if (call.method == "onSmsReceived") {
+        final args = Map<String, dynamic>.from(call.arguments);
+        final sender = args['sender'] ?? "inconnu";
+        final body = args['body'] ?? "";
+
+        print("📲 SMS reçu (via Android natif) !");
+        print("   • Expéditeur : $sender");
+        print("   • Contenu    : $body");
+
+        _sendToBackend(sender, body);
+      }
+    });
+
     print("🚀 Initialisation du SmsListenerService...");
     await _loadAuthData();
     await _requestSmsPermission();
@@ -99,7 +117,6 @@ class SmsListenerService {
       "sender": sender,
       "content": body,
       "user_id": _userInfo?['id'],
-
       "received_at": DateTime.now().toIso8601String(),
     };
 
