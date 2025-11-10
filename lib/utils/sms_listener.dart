@@ -29,7 +29,7 @@ class SmsListenerService {
   /// 🔐 Chargement des données locales
   /// ==============================
   Future<void> _loadAuthData() async {
-    print("🧩 [Étape 1] Chargement des données locales...");
+    print("🧩 [Étape 1] Chargement des données locales... ");
     try {
       _token = await SecureStorageService.getToken();
       _userInfo = await SecureStorageService.getUserData();
