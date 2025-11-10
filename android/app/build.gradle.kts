@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.myapp"
-        minSdk = 21 // ← Assurez-vous d'avoir au moins 21
+        minSdk = flutter.minSdkVersion // ← Assurez-vous d'avoir au moins 21
         targetSdk = 33 // ← Évitez targetSdk 34+ pour maintenant (problèmes de permissions)
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -36,4 +36,8 @@ android {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation("androidx.preference:preference-ktx:1.2.1")
 }

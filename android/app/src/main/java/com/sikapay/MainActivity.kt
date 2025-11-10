@@ -33,9 +33,11 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "saveCredentials" -> {
                     try {
-                        val apiUrl = call.argument<String>("apiUrl")
-                        val token = call.argument<String>("token")
-                        val userId = call.argument<String>("userId")
+                        @Suppress("UNCHECKED_CAST")
+                        val args = call.arguments as? Map<String, Any?>
+                        val apiUrl = args?.get("apiUrl") as? String
+                        val token = args?.get("token") as? String
+                        val userId = args?.get("userId") as? String
                         
                         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
                         val editor = prefs.edit()
@@ -79,7 +81,7 @@ class MainActivity : FlutterActivity() {
             val prefs = PreferenceManager.getDefaultSharedPreferences(this)
             val pendingSms = prefs.getString("sikapay_pending_sms", "")
             
-            if (!pendingSms.isNullOrEmpty()) {
+            if (pendingSms != null && pendingSms.isNotEmpty()) {
                 Log.d(TAG, "📨 Traitement des SMS en attente: $pendingSms")
                 
                 val smsList = pendingSms.split("||")
@@ -92,7 +94,7 @@ class MainActivity : FlutterActivity() {
                         val body = json.getString("body")
                         val timestamp = json.getLong("ts")
                         
-                        val payload = mapOf(
+                        val payload: Map<String, Any> = mapOf(
                             "sender" to sender,
                             "body" to body,
                             "received_at" to timestamp
@@ -106,7 +108,9 @@ class MainActivity : FlutterActivity() {
                 }
                 
                 // Nettoyer après traitement
-                prefs.edit().remove("sikapay_pending_sms").apply()
+                val editor = prefs.edit()
+                editor.remove("sikapay_pending_sms")
+                editor.apply()
                 Log.d(TAG, "🧹 SMS en attente nettoyés")
             }
         } catch (e: Exception) {
