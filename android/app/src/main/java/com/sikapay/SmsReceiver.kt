@@ -80,17 +80,27 @@ class SmsReceiver : BroadcastReceiver() {
             Log.e(TAG, "❌ Erreur démarrage service: ${e.message}")
         }
         
-        // Essayer d'envoyer directement via FlutterEngine
+        // 🔥 CRITIQUE : Envoyer directement au backend depuis Android natif
+        // Cela fonctionne même si Flutter n'est pas disponible (important pour Tecno, Xiaomi, etc.)
+        try {
+            SmsBackendService.sendSmsToBackend(context, sender, body)
+            Log.d(TAG, "📤 SMS envoyé au backend depuis Android natif")
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ Erreur envoi au backend depuis Android: ${e.message}")
+        }
+        
+        // Essayer d'envoyer directement via FlutterEngine (pour l'UI)
         val engine: FlutterEngine? = FlutterEngineCache.getInstance().get("sikapay_engine")
         
         if (engine != null) {
             Log.d(TAG, "🚀 FlutterEngine actif - envoi immédiat")
             sendToFlutter(engine, sender, body)
         } else {
-            Log.d(TAG, "⏳ FlutterEngine non disponible - sauvegarde et relance")
+            Log.d(TAG, "⏳ FlutterEngine non disponible - sauvegarde pour traitement ultérieur")
             savePendingSms(context, sender, body)
             // Ne pas relancer l'app automatiquement (restrictions Android)
             // Le service foreground maintiendra l'app active
+            // Le SMS a déjà été envoyé au backend ci-dessus, donc pas de problème
         }
     }
 

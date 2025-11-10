@@ -14,6 +14,7 @@ class MainActivity : FlutterActivity() {
         private const val TAG = "MainActivity"
         private const val ENGINE_ID = "sikapay_engine"
         private const val CHANNEL = "sikapay/sms"
+        private const val CONFIG_CHANNEL = "sikapay/config"
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -23,8 +24,48 @@ class MainActivity : FlutterActivity() {
         FlutterEngineCache.getInstance().put(ENGINE_ID, flutterEngine)
         Log.d(TAG, "✅ FlutterEngine configuré et mis en cache")
 
-        // Configurer le MethodChannel
+        // Configurer le MethodChannel pour les SMS
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+        
+        // Configurer le MethodChannel pour la configuration (credentials)
+        val configChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CONFIG_CHANNEL)
+        configChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "saveCredentials" -> {
+                    try {
+                        val apiUrl = call.argument<String>("apiUrl")
+                        val token = call.argument<String>("token")
+                        val userId = call.argument<String>("userId")
+                        
+                        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+                        val editor = prefs.edit()
+                        
+                        if (apiUrl != null) {
+                            editor.putString("sikapay_api_url", apiUrl)
+                            Log.d(TAG, "✅ API URL sauvegardée dans SharedPreferences")
+                        }
+                        if (token != null) {
+                            editor.putString("sikapay_auth_token", token)
+                            Log.d(TAG, "✅ Token sauvegardé dans SharedPreferences")
+                        }
+                        if (userId != null) {
+                            editor.putString("sikapay_user_id", userId)
+                            Log.d(TAG, "✅ User ID sauvegardé dans SharedPreferences")
+                        }
+                        
+                        editor.apply()
+                        result.success(true)
+                        Log.d(TAG, "✅ Credentials synchronisés vers SharedPreferences")
+                    } catch (e: Exception) {
+                        Log.e(TAG, "❌ Erreur sauvegarde credentials: ${e.message}", e)
+                        result.error("SAVE_ERROR", e.message, null)
+                    }
+                }
+                else -> {
+                    result.notImplemented()
+                }
+            }
+        }
         
         // Traiter les SMS en attente au démarrage
         processPendingSms(flutterEngine)

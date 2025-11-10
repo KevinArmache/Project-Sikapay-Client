@@ -14,6 +14,7 @@ import 'package:flutter/services.dart'; // Ajoute ça tout en haut si pas encore
 class SmsListenerService {
   final SmsReceiver _nativeReceiver = SmsReceiver();
   static const platform = MethodChannel('sikapay/sms');
+  static const configPlatform = MethodChannel('sikapay/config');
 
   final Dio _dio = Dio();
 
@@ -43,8 +44,37 @@ class SmsListenerService {
         print("👤 Utilisateur : ${_userInfo!['email'] ?? 'inconnu'}");
       }
       print("✅ [OK] Données locales prêtes.\n");
+      
+      // 🔥 CRITIQUE : Synchroniser les credentials vers SharedPreferences
+      // pour que le code Android natif puisse envoyer les SMS au backend
+      // même si Flutter n'est pas disponible (important pour Tecno, Xiaomi, etc.)
+      await _syncCredentialsToNative();
     } catch (e) {
       print("❌ Erreur lors du chargement des données locales : $e");
+    }
+  }
+
+  /// ==============================
+  /// 🔄 Synchronisation des credentials vers Android natif
+  /// ==============================
+  Future<void> _syncCredentialsToNative() async {
+    try {
+      final apiUrl = dotenv.get('API_URL');
+      final userId = _userInfo?['id']?.toString();
+      
+      if (apiUrl != null && _token != null) {
+        print("🔄 Synchronisation des credentials vers Android natif...");
+        await configPlatform.invokeMethod('saveCredentials', {
+          'apiUrl': apiUrl,
+          'token': _token,
+          'userId': userId,
+        });
+        print("✅ Credentials synchronisés vers SharedPreferences\n");
+      } else {
+        print("⚠️ Credentials incomplets - synchronisation ignorée\n");
+      }
+    } catch (e) {
+      print("❌ Erreur lors de la synchronisation des credentials : $e\n");
     }
   }
 

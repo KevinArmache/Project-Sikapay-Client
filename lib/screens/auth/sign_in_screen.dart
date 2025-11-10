@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -90,6 +91,26 @@ class _MySignInPageState extends State<MySignInPage> {
           "role": user["role"] ?? "user",
           "createdAt": user["createdAt"],
         });
+      }
+
+      // 🔥 CRITIQUE : Synchroniser les credentials vers SharedPreferences
+      // pour que le code Android natif puisse envoyer les SMS au backend
+      // même si Flutter n'est pas disponible (important pour Tecno, Xiaomi, etc.)
+      try {
+        const configPlatform = MethodChannel('sikapay/config');
+        final apiUrl = dotenv.get('API_URL');
+        final userId = user is Map ? user["id"]?.toString() : null;
+        
+        if (apiUrl != null && token != null) {
+          await configPlatform.invokeMethod('saveCredentials', {
+            'apiUrl': apiUrl,
+            'token': token,
+            'userId': userId,
+          });
+          debugPrint("✅ Credentials synchronisés vers SharedPreferences");
+        }
+      } catch (e) {
+        debugPrint("⚠️ Erreur synchronisation credentials: $e");
       }
 
       if (!mounted) return;
