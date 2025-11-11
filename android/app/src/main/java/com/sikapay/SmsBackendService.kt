@@ -83,6 +83,7 @@ class SmsBackendService {
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "❌ Erreur lors de l'envoi au backend: ${e.message}", e)
+                    ErrorLogger.logError(context, "SmsBackendService - Erreur lors de l'envoi au backend", e)
                 }
             }
         }

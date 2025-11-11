@@ -8,6 +8,7 @@ import io.flutter.plugin.common.MethodChannel
 import android.util.Log
 import androidx.preference.PreferenceManager
 import org.json.JSONObject
+import org.json.JSONException
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -60,6 +61,7 @@ class MainActivity : FlutterActivity() {
                         Log.d(TAG, "✅ Credentials synchronisés vers SharedPreferences")
                     } catch (e: Exception) {
                         Log.e(TAG, "❌ Erreur sauvegarde credentials: ${e.message}", e)
+                        ErrorLogger.logError(this, "MainActivity - Erreur sauvegarde credentials", e)
                         result.error("SAVE_ERROR", e.message, null)
                     }
                 }
@@ -77,45 +79,69 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun processPendingSms(flutterEngine: FlutterEngine) {
-        try {
-            val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-            val pendingSms = prefs.getString("sikapay_pending_sms", "")
-            
-            if (pendingSms != null && pendingSms.isNotEmpty()) {
-                Log.d(TAG, "📨 Traitement des SMS en attente: $pendingSms")
+        // 🔥 CRITIQUE : Traiter les SMS en attente de manière sécurisée
+        // Utiliser un délai pour s'assurer que Flutter est complètement initialisé
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            try {
+                val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+                val pendingSms = prefs.getString("sikapay_pending_sms", "")
                 
-                val smsList = pendingSms.split("||")
-                val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
-                
-                for (smsJson in smsList) {
-                    try {
-                        val json = JSONObject(smsJson)
-                        val sender = json.getString("sender")
-                        val body = json.getString("body")
-                        val timestamp = json.getLong("ts")
-                        
-                        val payload: Map<String, Any> = mapOf(
-                            "sender" to sender,
-                            "body" to body,
-                            "received_at" to timestamp
-                        )
-                        
-                        channel.invokeMethod("onSmsReceived", payload)
-                        Log.d(TAG, "✅ SMS en attente traité: $sender")
-                    } catch (e: Exception) {
-                        Log.e(TAG, "❌ Erreur traitement SMS en attente: ${e.message}")
+                if (pendingSms != null && pendingSms.isNotEmpty()) {
+                    Log.d(TAG, "📨 Traitement des SMS en attente: ${pendingSms.length} caractères")
+                    
+                    // Vérifier que FlutterEngine est toujours valide
+                    if (flutterEngine.dartExecutor.binaryMessenger == null) {
+                        Log.w(TAG, "⚠️ FlutterEngine non valide - SMS en attente non traités")
+                        return@postDelayed
+                    }
+                    
+                    val smsList = pendingSms.split("||")
+                    val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+                    
+                    var processedCount = 0
+                    for (smsJson in smsList) {
+                        try {
+                            if (smsJson.isBlank()) continue
+                            
+                            val json = JSONObject(smsJson)
+                            val sender = json.getString("sender")
+                            val body = json.getString("body")
+                            val timestamp = json.getLong("ts")
+                            
+                            val payload: Map<String, Any> = mapOf(
+                                "sender" to sender,
+                                "body" to body,
+                                "received_at" to timestamp
+                            )
+                            
+                            channel.invokeMethod("onSmsReceived", payload)
+                            processedCount++
+                            Log.d(TAG, "✅ SMS en attente traité: $sender")
+                            
+                            // Petite pause entre chaque SMS pour éviter la surcharge
+                            Thread.sleep(100)
+                        } catch (e: JSONException) {
+                            Log.e(TAG, "❌ Erreur parsing JSON SMS en attente: ${e.message}")
+                            ErrorLogger.logError(this, "MainActivity - Erreur parsing JSON SMS en attente", e)
+                        } catch (e: Exception) {
+                            Log.e(TAG, "❌ Erreur traitement SMS en attente: ${e.message}", e)
+                            ErrorLogger.logError(this, "MainActivity - Erreur traitement SMS en attente", e)
+                        }
+                    }
+                    
+                    // Nettoyer après traitement seulement si tout s'est bien passé
+                    if (processedCount > 0) {
+                        val editor = prefs.edit()
+                        editor.remove("sikapay_pending_sms")
+                        editor.apply()
+                        Log.d(TAG, "🧹 $processedCount SMS en attente nettoyés")
                     }
                 }
-                
-                // Nettoyer après traitement
-                val editor = prefs.edit()
-                editor.remove("sikapay_pending_sms")
-                editor.apply()
-                Log.d(TAG, "🧹 SMS en attente nettoyés")
+            } catch (e: Exception) {
+                Log.e(TAG, "❌ Erreur lors du traitement des SMS en attente: ${e.message}", e)
+                ErrorLogger.logError(this, "MainActivity - Erreur lors du traitement des SMS en attente", e)
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "❌ Erreur lors du traitement des SMS en attente: ${e.message}")
-        }
+        }, 2000) // Attendre 2 secondes pour que Flutter soit complètement prêt
     }
 
     private fun startSmsService() {
@@ -126,6 +152,7 @@ class MainActivity : FlutterActivity() {
             Log.d(TAG, "🚀 Service SMS démarré depuis MainActivity")
         } catch (e: Exception) {
             Log.e(TAG, "❌ Erreur démarrage service: ${e.message}", e)
+            ErrorLogger.logError(this, "MainActivity - Erreur démarrage service", e)
         }
     }
 

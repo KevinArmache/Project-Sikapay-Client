@@ -28,6 +28,7 @@ class BootReceiver : BroadcastReceiver() {
                     Log.d(TAG, "✅ Service SMS démarré avec succès")
                 } catch (e: Exception) {
                     Log.e(TAG, "❌ Erreur lors du démarrage du service: ${e.message}", e)
+                    ErrorLogger.logError(context, "BootReceiver - Erreur lors du démarrage du service", e)
                 }
             }
             Intent.ACTION_PACKAGE_REPLACED -> {
