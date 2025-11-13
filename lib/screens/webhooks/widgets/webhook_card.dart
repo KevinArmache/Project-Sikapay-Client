@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:myapp/utils/app_spacing.dart';
-import 'package:getwidget/getwidget.dart';
 
 class MyWebhookCard extends StatelessWidget {
   final String label;
@@ -69,13 +68,12 @@ class MyWebhookCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                GFToggle(
-                  onChanged: (val) {},
-                  value: true,
-                  enabledThumbColor: Colors.black,
-                  enabledTrackColor: Colors.grey,
-                  disabledThumbColor: Colors.white,
-                  boxShape: BoxShape.rectangle,
+                Switch(
+                  value: status,
+                  onChanged: (bool value) {
+                    // Gérer le changement d'état ici
+                  },
+                  activeThumbColor: Colors.blue,
                 ),
                 ElevatedButton(
                   onPressed: () {

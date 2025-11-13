@@ -60,23 +60,53 @@ class _GFBottomNavBarState extends State<GFBottomNavBar>
       tabs: [
         Tab(
           icon: Icon(Icons.space_dashboard_outlined),
-          child: Text("Accueil", style: TextStyle(fontSize: 10)),
+          child: Text(
+            "Accueil",
+            style: TextStyle(fontSize: 9),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ),
         ),
         Tab(
           icon: Icon(Icons.history),
-          child: Text("Historique", style: TextStyle(fontSize: 10)),
+          child: Text(
+            "Historique",
+            style: TextStyle(fontSize: 9),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ),
         ),
         Tab(
           icon: Icon(Icons.webhook),
-          child: Text("Webhooks", style: TextStyle(fontSize: 10)),
+          child: Text(
+            "Webhooks",
+            style: TextStyle(fontSize: 9),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ),
         ),
         Tab(
           icon: Icon(Icons.sms_outlined),
-          child: Text("Messages", style: TextStyle(fontSize: 10)),
+          child: Text(
+            "Messages",
+            style: TextStyle(fontSize: 9),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ),
         ),
         Tab(
           icon: Icon(Icons.person_outline),
-          child: Text("Profil", style: TextStyle(fontSize: 10)),
+          child: Text(
+            "Profil",
+            style: TextStyle(fontSize: 9),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ),
         ),
       ],
     );

@@ -18,11 +18,11 @@ class FourButtonsGrid extends StatelessWidget {
       children: [
         _buildButton(
           context,
-          Icons.add,
-          "Validation",
+          Icons.webhook,
+          "Webhooks",
           Colors.black,
           Colors.white,
-          1, // Index pour Historique
+          2, // Index pour Webhooks
         ),
         _buildButton(
           context,
@@ -34,11 +34,11 @@ class FourButtonsGrid extends StatelessWidget {
         ),
         _buildButton(
           context,
-          Icons.credit_card,
-          "Transactions",
+          Icons.person_outline,
+          "Profil",
           Colors.transparent,
           Colors.black,
-          1, // Index pour Historique (ou créer une nouvelle page)
+          4, // Index pour Profil
         ),
         _buildButton(
           context,

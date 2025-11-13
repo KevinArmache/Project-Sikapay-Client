@@ -5,6 +5,7 @@ import 'package:myapp/screens/dashboard/dashboard_screen.dart';
 import 'package:myapp/widgets/main_app_screen.dart';
 import 'package:myapp/screens/content/settings_config_operator_screen.dart';
 import 'package:myapp/utils/sms_listener.dart';
+import 'package:myapp/utils/credentials_sync.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
 import 'package:flutter/foundation.dart'; // ✅ pour kReleaseMode
@@ -74,7 +75,26 @@ class _MainWrapperState extends State<MainWrapper> {
   @override
   void initState() {
     super.initState();
-    initSmsService();
+    _initializeApp();
+  }
+
+  /// =============================
+  /// 🚀 Initialisation complète de l'application
+  /// =============================
+  Future<void> _initializeApp() async {
+    try {
+      // 🔥 CRITIQUE : Synchroniser les credentials AVANT tout le reste
+      // si l'utilisateur est déjà connecté
+      if (widget.isLoggedIn) {
+        debugPrint("🔄 Utilisateur déjà connecté - Synchronisation des credentials...");
+        await CredentialsSyncService.syncCredentialsToNative();
+      }
+
+      // Initialiser le service SMS
+      await initSmsService();
+    } catch (e) {
+      debugPrint("⚠️ Erreur d'initialisation de l'application : $e");
+    }
   }
 
   /// =============================
@@ -85,7 +105,7 @@ class _MainWrapperState extends State<MainWrapper> {
       await smsService.initialize();
       debugPrint("✅ Service SMS initialisé avec succès");
 
-      // 🧪 Simulation automatique sur l’émulateur Android (mode debug)
+      // 🧪 Simulation automatique sur l'émulateur Android (mode debug)
       if (!kReleaseMode && Platform.isAndroid) {
         await Future.delayed(const Duration(seconds: 2)); // petit délai
         smsService.simulateSms(
@@ -94,7 +114,7 @@ class _MainWrapperState extends State<MainWrapper> {
         );
       }
     } catch (e) {
-      debugPrint("⚠️ Erreur d’initialisation du service SMS : $e");
+      debugPrint("⚠️ Erreur d'initialisation du service SMS : $e");
     }
   }
 
