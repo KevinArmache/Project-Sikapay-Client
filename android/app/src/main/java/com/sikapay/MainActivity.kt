@@ -15,8 +15,9 @@ import org.json.JSONException
 
 /**
  * Activité principale avec gestion SMS simplifiée
- * - Récupère uniquement les nouveaux SMS reçus APRÈS l'installation de l'application
- * - Ne récupère aucun SMS ancien, seulement les nouveaux à partir de l'installation
+ * - Récupère uniquement les SMS reçus APRÈS l'installation de l'application
+ * - Ignore définitivement tous les anciens SMS présents avant l'installation
+ * - Enregistre automatiquement la date d'installation lors du premier lancement
  * - Détecte les nouveaux SMS quand l'app est ouverte
  * - Envoie les SMS au backend un par un sans doublons
  */
@@ -45,6 +46,10 @@ class MainActivity : FlutterActivity() {
             // Initialiser les gestionnaires
             smsManager = SmsManager.getInstance(this)
             notificationManager = SmsNotificationManager.getInstance(this)
+            
+            // Initialiser la date d'installation si ce n'est pas déjà fait
+            // Cette date sera utilisée pour filtrer les SMS (seulement ceux reçus après l'installation)
+            smsManager?.getOrInitializeInstallDate()
             
             // Afficher la notification
             notificationManager?.showNotification()

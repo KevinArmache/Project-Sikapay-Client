@@ -11,10 +11,11 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * Gestionnaire SMS qui récupère TOUS les SMS entrants du téléphone
+ * Gestionnaire SMS qui récupère uniquement les SMS entrants reçus APRÈS l'installation de l'application
  * 
  * Fonctionnalités :
- * - Envoie TOUS les SMS entrants au backend (même les anciens messages)
+ * - Ne récupère que les SMS entrants reçus à partir de la date d'installation
+ * - Ignore définitivement tous les anciens SMS présents avant l'installation
  * - Ne récupère que les SMS entrants (inbox)
  * - Détecte les nouveaux SMS reçus en temps réel et les envoie au backend
  * - Garantit qu'aucun SMS n'est envoyé deux fois grâce à un système de suivi des IDs
@@ -27,6 +28,7 @@ class SmsManager private constructor(private val context: Context) {
         private const val TAG = "SmsManager"
         private const val SMS_URI = "content://sms"
         private const val SENT_SMS_IDS_KEY = "sikapay_sent_sms_ids"
+        private const val INSTALL_DATE_KEY = "sikapay_install_date"
         private const val MAX_STORED_IDS = 50000 // Limite augmentée pour gérer tous les SMS (50 000 SMS = environ 5-10 Mo de stockage)
         private val executor = Executors.newSingleThreadExecutor()
         
@@ -46,6 +48,36 @@ class SmsManager private constructor(private val context: Context) {
     var onSmsCounterUpdate: ((sentCount: Int, totalCount: Int) -> Unit)? = null
     
     /**
+     * Obtient ou initialise la date d'installation de l'application
+     * Si la date n'existe pas encore, elle est enregistrée avec la date/heure actuelle
+     * @return Le timestamp (en millisecondes) de la date d'installation
+     */
+    fun getOrInitializeInstallDate(): Long {
+        return try {
+            val installDate = prefs.getLong(INSTALL_DATE_KEY, 0L)
+            if (installDate == 0L) {
+                // Première installation : enregistrer la date actuelle
+                val currentTime = System.currentTimeMillis()
+                prefs.edit()
+                    .putLong(INSTALL_DATE_KEY, currentTime)
+                    .apply()
+                Log.d(TAG, "📅 Date d'installation enregistrée: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(currentTime))}")
+                currentTime
+            } else {
+                installDate
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ Erreur récupération date d'installation: ${e.message}", e)
+            // En cas d'erreur, utiliser la date actuelle
+            val currentTime = System.currentTimeMillis()
+            prefs.edit()
+                .putLong(INSTALL_DATE_KEY, currentTime)
+                .apply()
+            currentTime
+        }
+    }
+    
+    /**
      * Notifie le callback de mise à jour du compteur (thread-safe)
      */
     private fun notifyCounterUpdate(sentCount: Int, totalCount: Int) {
@@ -63,18 +95,21 @@ class SmsManager private constructor(private val context: Context) {
     }
     
     /**
-     * Récupère TOUS les SMS entrants du téléphone et envoie les nouveaux au backend
-     * Cette méthode récupère TOUS les SMS entrants, même les anciens messages
+     * Récupère uniquement les SMS entrants reçus APRÈS l'installation de l'application
+     * Ignore définitivement tous les anciens SMS présents avant l'installation
      */
     fun fetchAllSmsAndSendNew() {
         executor.execute {
             try {
-                Log.d(TAG, "🔍 Début de la récupération de TOUS les SMS entrants du téléphone...")
+                // Obtenir la date d'installation (initialisée si nécessaire)
+                val installDate = getOrInitializeInstallDate()
+                val installDateFormatted = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(installDate))
+                Log.d(TAG, "🔍 Début de la récupération des SMS entrants (uniquement après l'installation: $installDateFormatted)...")
                 
                 val sentIds = getSentSmsIds()
                 Log.d(TAG, "📊 ${sentIds.size} SMS déjà envoyés au backend")
                 
-                // Récupérer TOUS les SMS entrants (sans filtre de date)
+                // Récupérer les SMS entrants avec filtre de date (uniquement ceux reçus après l'installation)
                 val cursor: Cursor? = context.contentResolver.query(
                     Uri.parse(SMS_URI),
                     arrayOf(
@@ -84,9 +119,10 @@ class SmsManager private constructor(private val context: Context) {
                         Telephony.Sms.DATE,
                         Telephony.Sms.TYPE
                     ),
-                    "${Telephony.Sms.TYPE} = ?",
+                    "${Telephony.Sms.TYPE} = ? AND ${Telephony.Sms.DATE} >= ?",
                     arrayOf(
-                        Telephony.Sms.MESSAGE_TYPE_INBOX.toString()
+                        Telephony.Sms.MESSAGE_TYPE_INBOX.toString(),
+                        installDate.toString()
                     ),
                     "${Telephony.Sms.DATE} ASC" // Les plus anciens en premier pour envoyer dans l'ordre chronologique
                 )
@@ -110,8 +146,8 @@ class SmsManager private constructor(private val context: Context) {
                                 val date = it.getLong(it.getColumnIndexOrThrow(Telephony.Sms.DATE))
                                 val type = it.getInt(it.getColumnIndexOrThrow(Telephony.Sms.TYPE))
                                 
-                                // Vérifier que c'est un SMS entrant
-                                if (type == Telephony.Sms.MESSAGE_TYPE_INBOX) {
+                                // Vérifier que c'est un SMS entrant ET qu'il a été reçu après l'installation
+                                if (type == Telephony.Sms.MESSAGE_TYPE_INBOX && date >= installDate) {
                                     totalInboxCount++
                                     val smsKey = "${id}_${date}"
                                     // Si le SMS n'a pas été envoyé, l'ajouter à la liste d'envoi
@@ -120,6 +156,9 @@ class SmsManager private constructor(private val context: Context) {
                                     } else {
                                         alreadySentCount++
                                     }
+                                } else if (type == Telephony.Sms.MESSAGE_TYPE_INBOX && date < installDate) {
+                                    // SMS antérieur à l'installation : ignoré définitivement
+                                    // (ne pas compter ni traiter)
                                 }
                             } catch (e: Exception) {
                                 errorCount++
@@ -358,18 +397,22 @@ class SmsManager private constructor(private val context: Context) {
     
     /**
      * Récupère les statistiques des SMS (envoyés vs total)
-     * Compte TOUS les SMS entrants du téléphone
+     * Ne compte que les SMS entrants reçus APRÈS l'installation de l'application
      */
     fun getSmsStats(): Pair<Int, Int> {
         return try {
             val sentCount = getSentSmsIds().size
-            // Compter TOUS les SMS entrants (sans filtre de date)
+            // Obtenir la date d'installation pour filtrer
+            val installDate = getOrInitializeInstallDate()
+            
+            // Compter uniquement les SMS entrants reçus après l'installation
             val cursor: Cursor? = context.contentResolver.query(
                 Uri.parse(SMS_URI),
-                arrayOf(Telephony.Sms._ID, Telephony.Sms.TYPE),
-                "${Telephony.Sms.TYPE} = ?",
+                arrayOf(Telephony.Sms._ID, Telephony.Sms.TYPE, Telephony.Sms.DATE),
+                "${Telephony.Sms.TYPE} = ? AND ${Telephony.Sms.DATE} >= ?",
                 arrayOf(
-                    Telephony.Sms.MESSAGE_TYPE_INBOX.toString()
+                    Telephony.Sms.MESSAGE_TYPE_INBOX.toString(),
+                    installDate.toString()
                 ),
                 null
             )
@@ -380,7 +423,9 @@ class SmsManager private constructor(private val context: Context) {
                     do {
                         try {
                             val type = it.getInt(it.getColumnIndexOrThrow(Telephony.Sms.TYPE))
-                            if (type == Telephony.Sms.MESSAGE_TYPE_INBOX) {
+                            val date = it.getLong(it.getColumnIndexOrThrow(Telephony.Sms.DATE))
+                            // Vérifier que c'est un SMS entrant ET qu'il a été reçu après l'installation
+                            if (type == Telephony.Sms.MESSAGE_TYPE_INBOX && date >= installDate) {
                                 totalCount++
                             }
                         } catch (e: Exception) {
@@ -400,8 +445,9 @@ class SmsManager private constructor(private val context: Context) {
     
     /**
      * Traite un nouveau SMS reçu (appelé par le BroadcastReceiver quand un nouveau SMS arrive)
-     * Quand un nouveau SMS arrive, on récupère TOUS les SMS pour s'assurer
+     * Quand un nouveau SMS arrive, on récupère tous les SMS reçus après l'installation pour s'assurer
      * qu'aucun SMS n'est manqué, même si plusieurs arrivent rapidement
+     * Les anciens SMS (avant l'installation) sont automatiquement ignorés
      */
     fun processNewSms(sender: String, body: String, timestamp: Long = System.currentTimeMillis()) {
         executor.execute {
