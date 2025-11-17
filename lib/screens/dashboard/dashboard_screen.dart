@@ -18,7 +18,7 @@ class MyDashboardPage extends StatefulWidget {
 class _MyDashboardPageState extends State<MyDashboardPage> {
   final BalanceService _balanceService = BalanceService();
   final Dio _dio = Dio();
-  BalanceService.BalanceResult? _balance;
+  BalanceResult? _balance;
   List<Map<String, dynamic>> _recentTransactions = [];
   bool _isLoading = true;
   bool _isBalanceVisible = true;
@@ -364,11 +364,6 @@ class _MyDashboardPageState extends State<MyDashboardPage> {
             if (!_isLoading)
               FourButtonsGrid(
                 onTabChanged: widget.onTabChanged,
-                totalTransactions: _balance?.messageCount ?? 0,
-                totalVolume: _balance?.getTotalInCDF() ?? 0.0,
-                memberSince: _userInfo?['createdAt'] != null 
-                    ? _formatMemberSince(_userInfo!['createdAt'])
-                    : 'N/A',
               ),
             AppSpacing.large,
             const Text(

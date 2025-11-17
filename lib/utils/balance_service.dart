@@ -2,15 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'secure_storage_service.dart';
 
-/// Service pour calculer le solde disponible à partir des messages reçus
-class BalanceService {
-  final Dio _dio = Dio();
-  double? _cachedExchangeRate;
-  DateTime? _cacheTimestamp;
-  static const Duration _cacheDuration = Duration(hours: 1); // Cache le taux pendant 1 heure
-  
-  /// Structure pour stocker les soldes par devise
-  class BalanceResult {
+/// Structure pour stocker les soldes par devise
+class BalanceResult {
     final double totalCDF;
     final double totalUSD;
     final int messageCount;
@@ -70,7 +63,14 @@ class BalanceService {
       }
       return formatted;
     }
-  }
+}
+
+/// Service pour calculer le solde disponible à partir des messages reçus
+class BalanceService {
+  final Dio _dio = Dio();
+  double? _cachedExchangeRate;
+  DateTime? _cacheTimestamp;
+  static const Duration _cacheDuration = Duration(hours: 1); // Cache le taux pendant 1 heure
   
   /// Récupère le taux de change USD/CDF depuis une API en ligne
   Future<double?> fetchExchangeRate() async {
