@@ -84,41 +84,53 @@ class _MyMessagePageState extends State<MyMessagePage> {
     }
   }
 
+  /// Fonction de rafraîchissement
+  Future<void> _onRefresh() async {
+    await fetchMessages();
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (isLoading) {
+    if (isLoading && messages.isEmpty) {
       return const Center(child: CircularProgressIndicator());
-    }
-
-    if (messages.isEmpty) {
-      return const Center(
-        child: Text(
-          'Aucun message trouvé 📭',
-          style: TextStyle(fontSize: 16, color: Colors.grey),
-        ),
-      );
     }
 
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 600),
-        child: ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: messages.length,
-          itemBuilder: (context, index) {
-            final msg = messages[index];
-            return PaymentCard(
-              operateur: msg['sender'] ?? 'Inconnu',
-              montant: (msg['amount'] is num)
-                  ? msg['amount'].toDouble()
-                  : double.tryParse(msg['amount'].toString()) ?? 0.0,
-              devise: msg['currency'] ?? '',
-              expediteur: msg['sender'] ?? '',
-              reference: msg['reference'] ?? '',
-              date: msg['receued_at'] ?? '',
-              message: msg['content'] ?? '',
-            );
-          },
+        child: RefreshIndicator(
+          onRefresh: _onRefresh,
+          child: messages.isEmpty
+              ? ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: const [
+                    SizedBox(height: 200),
+                    Center(
+                      child: Text(
+                        'Aucun message trouvé 📭',
+                        style: TextStyle(fontSize: 16, color: Colors.grey),
+                      ),
+                    ),
+                  ],
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: messages.length,
+                  itemBuilder: (context, index) {
+                    final msg = messages[index];
+                    return PaymentCard(
+                      operateur: msg['sender'] ?? 'Inconnu',
+                      montant: (msg['amount'] is num)
+                          ? msg['amount'].toDouble()
+                          : double.tryParse(msg['amount'].toString()) ?? 0.0,
+                      devise: msg['currency'] ?? '',
+                      expediteur: msg['sender'] ?? '',
+                      reference: msg['reference'] ?? '',
+                      date: msg['receued_at'] ?? '',
+                      message: msg['content'] ?? '',
+                    );
+                  },
+                ),
         ),
       ),
     );

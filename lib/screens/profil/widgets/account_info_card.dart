@@ -1,7 +1,53 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 class AccountInfoCard extends StatelessWidget {
-  const AccountInfoCard({super.key});
+  final Map<String, dynamic>? userInfo;
+  final String memberSince;
+
+  const AccountInfoCard({
+    super.key,
+    this.userInfo,
+    this.memberSince = 'N/A',
+  });
+
+  /// Formate une date de manière lisible
+  String _formatDate(String? dateString) {
+    if (dateString == null || dateString.isEmpty) return 'N/A';
+    try {
+      final date = DateTime.parse(dateString);
+      final now = DateTime.now();
+      final difference = now.difference(date);
+      
+      if (difference.inDays == 0) {
+        return 'Aujourd\'hui, ${DateFormat('HH:mm').format(date)}';
+      } else if (difference.inDays == 1) {
+        return 'Hier, ${DateFormat('HH:mm').format(date)}';
+      } else {
+        return DateFormat('dd MMMM yyyy, HH:mm', 'fr_FR').format(date);
+      }
+    } catch (e) {
+      return dateString;
+    }
+  }
+
+  /// Récupère le nom de l'appareil
+  String _getDeviceName() {
+    // Sur mobile, on peut utiliser device_info_plus pour obtenir le vrai nom
+    // Pour l'instant, on retourne une valeur par défaut
+    return 'Mobile';
+  }
+
+  /// Récupère la localisation (peut être récupérée depuis l'API ou les données utilisateur)
+  String _getLocation() {
+    if (userInfo?['location'] != null) {
+      return userInfo!['location'].toString();
+    }
+    if (userInfo?['city'] != null && userInfo?['country'] != null) {
+      return '${userInfo!['city']}, ${userInfo!['country']}';
+    }
+    return 'Non spécifiée';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,10 +73,10 @@ class AccountInfoCard extends StatelessWidget {
           // Informations du compte
           Column(
             children: [
-              _buildInfoItem('Membre depuis', 'Mars 2024'),
-              _buildInfoItem('Dernière connexion', 'Aujourd\'hui, 14:30'),
-              _buildInfoItem('Appareil', 'iPhone 14 Pro'),
-              _buildInfoItem('Localisation', 'Abidjan, Cl'),
+              _buildInfoItem('Membre depuis', memberSince),
+              _buildInfoItem('Dernière connexion', _formatDate(userInfo?['lastLogin'] ?? userInfo?['updatedAt'])),
+              _buildInfoItem('Appareil', _getDeviceName()),
+              _buildInfoItem('Localisation', _getLocation()),
             ],
           ),
         ],
