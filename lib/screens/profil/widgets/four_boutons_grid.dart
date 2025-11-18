@@ -3,8 +3,30 @@ import '../../../utils/app_spacing.dart';
 
 class FourButtonsGrid extends StatelessWidget {
   final Function(int)? onTabChanged;
+  final int totalTransactions;
+  final double totalVolume;
+  final String memberSince;
 
-  const FourButtonsGrid({super.key, this.onTabChanged});
+  const FourButtonsGrid({
+    super.key, 
+    this.onTabChanged,
+    this.totalTransactions = 0,
+    this.totalVolume = 0.0,
+    this.memberSince = 'N/A',
+  });
+
+  /// Formate un montant avec séparateurs de milliers
+  String _formatAmount(double amount) {
+    final rounded = amount.toStringAsFixed(0);
+    String formatted = '';
+    for (int i = 0; i < rounded.length; i++) {
+      if (i > 0 && (rounded.length - i) % 3 == 0) {
+        formatted += '.';
+      }
+      formatted += rounded[i];
+    }
+    return formatted;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +42,7 @@ class FourButtonsGrid extends StatelessWidget {
           context,
           Icons.query_stats_outlined,
           "Transactions totales",
-          "156",
+          totalTransactions.toString(),
           Colors.black,
           Colors.white,
           1, // Index pour Historique
@@ -29,7 +51,7 @@ class FourButtonsGrid extends StatelessWidget {
           context,
           Icons.security_outlined,
           "Taux de succès",
-          "94.2%",
+          totalTransactions > 0 ? "100%" : "0%",
           Colors.transparent,
           Colors.black,
           1, // Index pour Historique
@@ -38,7 +60,7 @@ class FourButtonsGrid extends StatelessWidget {
           context,
           Icons.credit_card,
           "Volume total",
-          "2.450.000 FC",
+          "${_formatAmount(totalVolume)} FC",
           Colors.transparent,
           Colors.black,
           1, // Index pour Historique (ou créer une nouvelle page)
@@ -47,7 +69,7 @@ class FourButtonsGrid extends StatelessWidget {
           context,
           Icons.person_2_outlined,
           "Membre depuis",
-          "Mars 2024",
+          memberSince,
           Colors.transparent,
           Colors.black,
           3, // Index pour Messages

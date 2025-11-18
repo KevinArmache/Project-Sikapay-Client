@@ -203,15 +203,25 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
     );
   }
 
+  /// Fonction de rafraîchissement
+  Future<void> _onRefresh() async {
+    await Future.wait([
+      _fetchOperators(),
+      _fetchWebhooks(),
+    ]);
+  }
+
   // ------------------ UI ------------------
   @override
   Widget build(BuildContext context) {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 600),
-        child: ListView(
-          padding: const EdgeInsets.all(16.0),
-          children: [
+        child: RefreshIndicator(
+          onRefresh: _onRefresh,
+          child: ListView(
+            padding: const EdgeInsets.all(16.0),
+            children: [
             const Text(
               'Configuration des Webhooks',
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
@@ -310,7 +320,8 @@ class _MyWebhookPageState extends State<MyWebhookPage> {
             AppSpacing.large,
 
             const JsonDataFormat(),
-          ],
+            ],
+          ),
         ),
       ),
     );
