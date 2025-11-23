@@ -69,9 +69,9 @@ class _GFBottomNavBarState extends State<GFBottomNavBar>
           ),
         ),
         Tab(
-          icon: Icon(Icons.history),
+          icon: Icon(Icons.help_outline),
           child: Text(
-            "Historique",
+            "FAQ",
             style: TextStyle(fontSize: 9),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

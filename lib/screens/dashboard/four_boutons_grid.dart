@@ -26,11 +26,11 @@ class FourButtonsGrid extends StatelessWidget {
         ),
         _buildButton(
           context,
-          Icons.history,
-          "Historique",
+          Icons.help_outline,
+          "FAQ",
           Colors.transparent,
           Colors.black,
-          1, // Index pour Historique
+          1, // Index pour FAQ
         ),
         _buildButton(
           context,
