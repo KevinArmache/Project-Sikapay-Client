@@ -2,21 +2,21 @@ import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'secure_storage_service.dart';
 
-/// Structure pour stocker les soldes par devise
-class BalanceResult {
+/// Structure pour stocker les volumes par devise
+class VolumeResult {
     final double totalCDF;
     final double totalUSD;
     final int messageCount;
     final double? exchangeRate;
     
-    BalanceResult({
+    VolumeResult({
       required this.totalCDF,
       required this.totalUSD,
       required this.messageCount,
       this.exchangeRate,
     });
     
-    /// Retourne le solde total en CDF (avec conversion USD si nécessaire)
+    /// Retourne le volume total en CDF (avec conversion USD si nécessaire)
     /// Nécessite un taux de change valide
     double? getTotalInCDF() {
       if (exchangeRate == null || exchangeRate! <= 0) {
@@ -25,7 +25,7 @@ class BalanceResult {
       return totalCDF + (totalUSD * exchangeRate!);
     }
     
-    /// Formate le solde en CDF avec séparateurs de milliers
+    /// Formate le volume en CDF avec séparateurs de milliers
     String formatCDF() {
       final total = getTotalInCDF();
       if (total == null) {
@@ -34,7 +34,7 @@ class BalanceResult {
       return _formatNumber(total);
     }
     
-    /// Formate le solde en USD avec séparateurs de milliers
+    /// Formate le volume en USD avec séparateurs de milliers
     String formatUSD() {
       return _formatNumber(totalUSD);
     }
@@ -65,7 +65,7 @@ class BalanceResult {
     }
 }
 
-/// Service pour calculer le solde disponible à partir des messages reçus
+/// Service pour calculer le volume total à partir des messages reçus
 class BalanceService {
   final Dio _dio = Dio();
   double? _cachedExchangeRate;
@@ -164,8 +164,8 @@ class BalanceService {
     }
   }
   
-  /// Récupère les messages depuis le backend et calcule le solde total
-  Future<BalanceResult> calculateBalance() async {
+  /// Récupère les messages depuis le backend et calcule le volume total
+  Future<VolumeResult> calculateBalance() async {
     try {
       // Récupérer le taux de change en premier
       final exchangeRate = await fetchExchangeRate();
@@ -175,7 +175,7 @@ class BalanceService {
       final userInfo = await SecureStorageService.getUserData();
       
       if (token == null || userInfo == null || userInfo['id'] == null) {
-        return BalanceResult(
+        return VolumeResult(
           totalCDF: 0.0, 
           totalUSD: 0.0, 
           messageCount: 0,
@@ -190,7 +190,7 @@ class BalanceService {
       );
       
       if (response.statusCode != 200) {
-        return BalanceResult(
+        return VolumeResult(
           totalCDF: 0.0, 
           totalUSD: 0.0, 
           messageCount: 0,
@@ -200,7 +200,7 @@ class BalanceService {
       
       final messages = List<Map<String, dynamic>>.from(response.data);
       
-      // Calculer le solde total
+      // Calculer le volume total (toutes les transactions)
       double totalCDF = 0.0;
       double totalUSD = 0.0;
       
@@ -210,29 +210,24 @@ class BalanceService {
         final currency = _extractCurrency(message);
         
         if (amount > 0) {
-          // Filtrer uniquement les transactions de réception (crédit)
-          final isCredit = _isCreditTransaction(message);
-          
-          if (isCredit) {
-            // Ajouter au solde selon la devise
-            if (_isCDF(currency)) {
-              totalCDF += amount;
-            } else if (_isUSD(currency)) {
-              totalUSD += amount;
-            }
+          // Ajouter TOUTES les transactions au volume (entrées + sorties)
+          if (_isCDF(currency)) {
+            totalCDF += amount;
+          } else if (_isUSD(currency)) {
+            totalUSD += amount;
           }
         }
       }
       
-      return BalanceResult(
+      return VolumeResult(
         totalCDF: totalCDF,
         totalUSD: totalUSD,
         messageCount: messages.length,
         exchangeRate: exchangeRate,
       );
     } catch (e) {
-      print('❌ Erreur lors du calcul du solde: $e');
-      return BalanceResult(
+      print('❌ Erreur lors du calcul du volume: $e');
+      return VolumeResult(
         totalCDF: 0.0, 
         totalUSD: 0.0, 
         messageCount: 0,

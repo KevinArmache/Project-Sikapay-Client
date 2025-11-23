@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import './widgets/message_card.dart';
+import './widgets/message_stats_widget.dart';
+import './widgets/message_filter_bar.dart';
 import 'package:dio/dio.dart';
 import '../../utils/secure_storage_service.dart';
+import '../../utils/app_spacing.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class MyMessagePage extends StatefulWidget {
@@ -17,18 +20,19 @@ class _MyMessagePageState extends State<MyMessagePage> {
   Map<String, dynamic>? _userInfo;
   bool isLoading = true;
   final dio = Dio();
+  MessageFilter _currentFilter = MessageFilter.all;
 
   @override
   void initState() {
     super.initState();
-    _initialize(); // Appel sans await
+    _initialize();
   }
 
   /// 🔧 Fonction d'initialisation asynchrone
   Future<void> _initialize() async {
     await _loadToken();
     await _loadUserData();
-    await fetchMessages(); // place-la ici pour être sûre que _userInfo est chargé
+    await fetchMessages();
   }
 
   /// 🔑 Charge le token depuis le SecureStorage
@@ -56,23 +60,20 @@ class _MyMessagePageState extends State<MyMessagePage> {
         '${dotenv.get('API_URL')}/api/messages/${_userInfo?['id']}',
         options: Options(headers: {'Authorization': 'Bearer $_token'}),
       );
-      // ⚙️ Ton backend doit renvoyer une liste JSON du type :
-      // [
-      //   {
-      //     "operateur": "M-Pesa",
-      //     "montant": 25000,
-      //     "devise": "KSH",
-      //     "expediteur": "254712345678",
-      //     "reference": "QK123456789",
-      //     "date": "25/09/2024 14:45",
-      //     "message": "Vous avez reçu 25000 KSH de ..."
-      //   },
-      //   ...
-      // ]
+      
       print("📨 Messages reçus du backend : ${response.data}");
       if (response.statusCode == 200) {
+        final fetchedMessages = List<Map<String, dynamic>>.from(response.data);
+        
+        // Trier par date (plus récent en premier)
+        fetchedMessages.sort((a, b) {
+          final dateA = _parseDate(a['receued_at'] ?? a['received_at'] ?? '');
+          final dateB = _parseDate(b['receued_at'] ?? b['received_at'] ?? '');
+          return dateB.compareTo(dateA);
+        });
+        
         setState(() {
-          messages = List<Map<String, dynamic>>.from(response.data);
+          messages = fetchedMessages;
           isLoading = false;
         });
       } else {
@@ -81,6 +82,53 @@ class _MyMessagePageState extends State<MyMessagePage> {
     } catch (e) {
       print('❌ Erreur lors du chargement des messages: $e');
       setState(() => isLoading = false);
+    }
+  }
+
+  DateTime _parseDate(String dateString) {
+    try {
+      if (dateString.isEmpty) return DateTime(1970);
+      if (dateString.contains('T') || dateString.contains('Z')) {
+        return DateTime.parse(dateString);
+      }
+      return DateTime.tryParse(dateString) ?? DateTime(1970);
+    } catch (e) {
+      return DateTime(1970);
+    }
+  }
+
+  bool _isCreditTransaction(Map<String, dynamic> message) {
+    try {
+      if (message['transaction_type'] != null) {
+        final type = message['transaction_type'].toString().toLowerCase();
+        return type.contains('credit') || 
+               type.contains('reçu') || 
+               type.contains('received') ||
+               type.contains('depot') ||
+               type.contains('deposit');
+      }
+      
+      final content = message['content']?.toString().toLowerCase() ?? '';
+      return content.contains('reçu') || 
+             content.contains('received') ||
+             content.contains('depot') ||
+             content.contains('deposit') ||
+             content.contains('crédit') ||
+             content.contains('credit');
+    } catch (e) {
+      return true;
+    }
+  }
+
+  List<Map<String, dynamic>> get _filteredMessages {
+    switch (_currentFilter) {
+      case MessageFilter.incoming:
+        return messages.where((msg) => _isCreditTransaction(msg)).toList();
+      case MessageFilter.outgoing:
+        return messages.where((msg) => !_isCreditTransaction(msg)).toList();
+      case MessageFilter.all:
+      default:
+        return messages;
     }
   }
 
@@ -95,42 +143,92 @@ class _MyMessagePageState extends State<MyMessagePage> {
       return const Center(child: CircularProgressIndicator());
     }
 
+    // Calculer les statistiques
+    final totalMessages = messages.length;
+    final incomingCount = messages.where((msg) => _isCreditTransaction(msg)).length;
+    final outgoingCount = totalMessages - incomingCount;
+    
+    double totalVolumeCDF = 0.0;
+    double totalVolumeUSD = 0.0;
+    
+    for (var msg in messages) {
+      final amount = (msg['amount'] is num)
+          ? msg['amount'].toDouble()
+          : double.tryParse(msg['amount'].toString()) ?? 0.0;
+      final currency = msg['currency']?.toString().toUpperCase() ?? '';
+      
+      if (currency.contains('CDF') || currency == 'FC') {
+        totalVolumeCDF += amount;
+      } else if (currency.contains('USD')) {
+        totalVolumeUSD += amount;
+      }
+    }
+
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 600),
+        constraints: const BoxConstraints(maxWidth: 600),
         child: RefreshIndicator(
           onRefresh: _onRefresh,
-          child: messages.isEmpty
-              ? ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: const [
-                    SizedBox(height: 200),
-                    Center(
-                      child: Text(
-                        'Aucun message trouvé 📭',
-                        style: TextStyle(fontSize: 16, color: Colors.grey),
-                      ),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // Titre
+              const Text(
+                'Messages',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              ),
+              AppSpacing.medium,
+              
+              // Statistiques
+              MessageStatsWidget(
+                totalMessages: totalMessages,
+                totalVolumeCDF: totalVolumeCDF,
+                totalVolumeUSD: totalVolumeUSD,
+                incomingCount: incomingCount,
+                outgoingCount: outgoingCount,
+              ),
+              
+              AppSpacing.large,
+              
+              // Filtres
+              MessageFilterBar(
+                currentFilter: _currentFilter,
+                onFilterChanged: (filter) {
+                  setState(() => _currentFilter = filter);
+                },
+              ),
+              
+              AppSpacing.large,
+              
+              // Liste des messages
+              if (_filteredMessages.isEmpty)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32.0),
+                    child: Text(
+                      'Aucun message trouvé 📭',
+                      style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
                     ),
-                  ],
+                  ),
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: messages.length,
-                  itemBuilder: (context, index) {
-                    final msg = messages[index];
-                    return PaymentCard(
-                      operateur: msg['sender'] ?? 'Inconnu',
-                      montant: (msg['amount'] is num)
-                          ? msg['amount'].toDouble()
-                          : double.tryParse(msg['amount'].toString()) ?? 0.0,
-                      devise: msg['currency'] ?? '',
-                      expediteur: msg['sender'] ?? '',
-                      reference: msg['reference'] ?? '',
-                      date: msg['receued_at'] ?? '',
-                      message: msg['content'] ?? '',
-                    );
-                  },
-                ),
+              else
+                ..._filteredMessages.map((msg) {
+                  final isCredit = _isCreditTransaction(msg);
+                  return PaymentCard(
+                    operateur: msg['sender'] ?? 'Inconnu',
+                    montant: (msg['amount'] is num)
+                        ? msg['amount'].toDouble()
+                        : double.tryParse(msg['amount'].toString()) ?? 0.0,
+                    devise: msg['currency'] ?? '',
+                    expediteur: msg['sender'] ?? '',
+                    reference: msg['reference'] ?? '',
+                    date: msg['receued_at'] ?? msg['received_at'] ?? '',
+                    message: msg['content'] ?? '',
+                    isCredit: isCredit,
+                  );
+                }).toList(),
+            ],
+          ),
         ),
       ),
     );
