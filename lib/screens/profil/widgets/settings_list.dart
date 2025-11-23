@@ -25,21 +25,33 @@ class SettingsList extends StatelessWidget {
             icon: Icons.account_balance_wallet_outlined,
             title: "Mes paiements",
             subtitle: "Gérer vos moyens de paiement",
-            onTap: () {},
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Bientôt disponible")),
+              );
+            },
           ),
           const SizedBox(height: 8),
           SettingItem(
             icon: Icons.shield_outlined,
             title: "Sécurité",
             subtitle: "Authentification et protection",
-            onTap: () {},
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Bientôt disponible")),
+              );
+            },
           ),
           const SizedBox(height: 8),
           SettingItem(
             icon: Icons.notifications_none_outlined,
             title: "Notifications",
             subtitle: "Préférences d'alerte",
-            onTap: () {},
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Bientôt disponible")),
+              );
+            },
           ),
         ],
       ),

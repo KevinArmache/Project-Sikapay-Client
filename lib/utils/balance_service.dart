@@ -89,8 +89,8 @@ class BalanceService {
         final response = await _dio.get(
           'https://api.exchangerate-api.com/v4/latest/USD',
           options: Options(
-            receiveTimeout: const Duration(seconds: 5),
-            sendTimeout: const Duration(seconds: 5),
+            receiveTimeout: const Duration(seconds: 2),
+            sendTimeout: const Duration(seconds: 2),
           ),
         );
         
@@ -113,8 +113,8 @@ class BalanceService {
         final response = await _dio.get(
           'https://api.fixer.io/latest?base=USD&symbols=CDF',
           options: Options(
-            receiveTimeout: const Duration(seconds: 5),
-            sendTimeout: const Duration(seconds: 5),
+            receiveTimeout: const Duration(seconds: 2),
+            sendTimeout: const Duration(seconds: 2),
           ),
         );
         
@@ -137,8 +137,8 @@ class BalanceService {
         final response = await _dio.get(
           'https://api.exchangerate.host/latest?base=USD&symbols=CDF',
           options: Options(
-            receiveTimeout: const Duration(seconds: 5),
-            sendTimeout: const Duration(seconds: 5),
+            receiveTimeout: const Duration(seconds: 2),
+            sendTimeout: const Duration(seconds: 2),
           ),
         );
         
@@ -167,12 +167,23 @@ class BalanceService {
   /// Récupère les messages depuis le backend et calcule le volume total
   Future<VolumeResult> calculateBalance() async {
     try {
-      // Récupérer le taux de change en premier
-      final exchangeRate = await fetchExchangeRate();
+      // 🚀 OPTIMISATION : Lancer les requêtes en parallèle
+      // 1. Récupérer le token et les infos utilisateur
+      // 2. Récupérer le taux de change (non bloquant pour l'affichage initial si possible, mais ici on l'attend)
       
-      // Charger le token et les infos utilisateur
-      final token = await SecureStorageService.getToken();
-      final userInfo = await SecureStorageService.getUserData();
+      final tokenFuture = SecureStorageService.getToken();
+      final userInfoFuture = SecureStorageService.getUserData();
+      final exchangeRateFuture = fetchExchangeRate();
+
+      final results = await Future.wait([
+        tokenFuture,
+        userInfoFuture,
+        exchangeRateFuture,
+      ]);
+
+      final token = results[0] as String?;
+      final userInfo = results[1] as Map<String, dynamic>?;
+      final exchangeRate = results[2] as double?;
       
       if (token == null || userInfo == null || userInfo['id'] == null) {
         return VolumeResult(
@@ -186,7 +197,10 @@ class BalanceService {
       // Récupérer les messages depuis le backend
       final response = await _dio.get(
         '${dotenv.get('API_URL')}/api/messages/${userInfo['id']}',
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
+        options: Options(
+          headers: {'Authorization': 'Bearer $token'},
+          receiveTimeout: const Duration(seconds: 10), // Timeout réduit
+        ),
       );
       
       if (response.statusCode != 200) {

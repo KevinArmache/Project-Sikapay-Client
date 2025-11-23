@@ -157,7 +157,7 @@ class _MyProfilPageState extends State<MyProfilPage> {
               ),
             ),
             AppSpacing.medium,
-            SettingsList(),
+            const SettingsList(),
             AppSpacing.medium,
             NotificationsCard(),
             AppSpacing.medium,
