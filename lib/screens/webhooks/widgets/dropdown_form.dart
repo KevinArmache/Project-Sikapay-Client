@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:myapp/utils/app_spacing.dart';
 
 class DropdownForm extends StatefulWidget {
   final List<Map<String, dynamic>> operators;
@@ -29,6 +28,7 @@ class _DropdownFormState extends State<DropdownForm> {
   final TextEditingController _nomController = TextEditingController();
   final TextEditingController _urlController = TextEditingController();
   Map<String, dynamic>? _selectedOperator;
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -38,7 +38,6 @@ class _DropdownFormState extends State<DropdownForm> {
   }
 
   void _initSelectedOperator() {
-    // Initialise l'opérateur sélectionné : soit celui passé en paramètre, soit le premier de la liste
     if (widget.selectedOperator != null) {
       _selectedOperator = widget.selectedOperator;
     } else if (widget.operators.isNotEmpty) {
@@ -78,12 +77,20 @@ class _DropdownFormState extends State<DropdownForm> {
       return;
     }
 
+    setState(() => _isLoading = true);
+
     widget.onLabelChanged(label);
     widget.onOperatorChanged(operator);
     widget.onEndpointChanged(endpoint);
 
     await widget.onSubmit();
-    setState(() => _isExpanded = false);
+    
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+        _isExpanded = false;
+      });
+    }
   }
 
   @override
@@ -92,161 +99,233 @@ class _DropdownFormState extends State<DropdownForm> {
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeInOut,
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(8),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: _isExpanded ? _buildExpandedForm() : _buildCollapsedState(),
     );
   }
 
   Widget _buildCollapsedState() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.add, color: Colors.black),
-              SizedBox(width: 8),
-              Text(
-                'Ajouter un webhook',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-          ElevatedButton(
-            onPressed: _toggleExpansion,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.black,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(4),
-              ),
+    return InkWell(
+      onTap: _toggleExpansion,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Ajouter un webhook',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Configurez une nouvelle URL de callback',
+                  style: TextStyle(fontSize: 13, color: Colors.grey),
+                ),
+              ],
             ),
-            child: const Text(
-              'Nouveau',
-              style: TextStyle(color: Colors.white, fontSize: 16),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.black,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.add, color: Colors.white, size: 20),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildExpandedForm() {
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // --- Header ---
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.add, color: Colors.black),
-                  SizedBox(width: 8),
-                  Text(
-                    'Ajouter un webhook',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                ],
+              const Text(
+                'Nouveau Webhook',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
-              ElevatedButton(
+              IconButton(
                 onPressed: _cancelForm,
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.black),
-                child: const Text(
-                  'Annuler',
-                  style: TextStyle(color: Colors.white),
-                ),
+                icon: const Icon(Icons.close),
+                splashRadius: 20,
               ),
             ],
           ),
-          AppSpacing.large,
+          const SizedBox(height: 24),
 
           // --- Nom du webhook ---
-          _buildLabel("Nom *"),
-          TextField(
+          _buildTextField(
             controller: _nomController,
-            decoration: const InputDecoration(
-              hintText: 'Ex : Mon site e-commerce',
-              border: OutlineInputBorder(),
-              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            ),
+            label: "Nom du webhook",
+            hint: "Ex : Mon site e-commerce",
+            icon: Icons.label_outline,
           ),
-          AppSpacing.medium,
+          const SizedBox(height: 16),
 
           // --- Opérateur ---
-          _buildLabel("Opérateur *"),
+          _buildLabel("Opérateur"),
           Container(
             decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade400),
-              borderRadius: BorderRadius.circular(4),
+              color: Colors.grey.shade50,
+              border: Border.all(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(8),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: DropdownButton<String>(
-              value: _selectedOperator?['id'],
-              hint: const Text('Choisir un opérateur...'),
-              isExpanded: true,
-              underline: const SizedBox(),
-              onChanged: (String? newId) {
-                if (newId != null) {
-                  final selected = widget.operators.firstWhere(
-                    (op) => op['id'] == newId,
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: _selectedOperator?['id'],
+                hint: const Text('Choisir un opérateur...'),
+                isExpanded: true,
+                icon: const Icon(Icons.keyboard_arrow_down),
+                onChanged: (String? newId) {
+                  if (newId != null) {
+                    final selected = widget.operators.firstWhere(
+                      (op) => op['id'] == newId,
+                    );
+                    setState(() => _selectedOperator = selected);
+                    widget.onOperatorChanged(selected);
+                  }
+                },
+                items: widget.operators.map((op) {
+                  return DropdownMenuItem<String>(
+                    value: op['id'],
+                    child: Text(op['name'] ?? 'Sans nom'),
                   );
-                  setState(() => _selectedOperator = selected);
-                  widget.onOperatorChanged(selected);
-                }
-              },
-              items: widget.operators.map((op) {
-                return DropdownMenuItem<String>(
-                  value: op['id'],
-                  child: Text(op['name'] ?? 'Sans nom'),
-                );
-              }).toList(),
+                }).toList(),
+              ),
             ),
           ),
 
-          AppSpacing.medium,
+          const SizedBox(height: 16),
 
           // --- URL Endpoint ---
-          _buildLabel("URL Endpoint *"),
-          TextField(
+          _buildTextField(
             controller: _urlController,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            ),
+            label: "URL de callback",
+            hint: "https://...",
+            icon: Icons.link,
           ),
-          AppSpacing.large,
+          const SizedBox(height: 24),
 
-          // --- Bouton Enregistrer ---
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: _saveForm,
-              icon: const Icon(Icons.save_alt_outlined, color: Colors.white),
-              label: const Text(
-                'Enregistrer',
-                style: TextStyle(color: Colors.white, fontSize: 16),
+          // --- Boutons ---
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _cancelForm,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    side: BorderSide(color: Colors.grey.shade300),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: const Text(
+                    'Annuler',
+                    style: TextStyle(color: Colors.black),
+                  ),
+                ),
               ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(vertical: 12),
+              const SizedBox(width: 16),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _saveForm,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Enregistrer',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),
     );
   }
 
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required IconData icon,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel(label),
+        TextField(
+          controller: controller,
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+            prefixIcon: Icon(icon, size: 20, color: Colors.grey.shade600),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Colors.black),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildLabel(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
+    padding: const EdgeInsets.only(bottom: 8),
     child: Text(
       text,
-      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+      style: const TextStyle(
+        fontWeight: FontWeight.w600,
+        fontSize: 14,
+        color: Colors.black87,
+      ),
     ),
   );
 }

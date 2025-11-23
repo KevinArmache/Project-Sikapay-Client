@@ -7,114 +7,73 @@ class JsonDataFormat extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(24.0),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
-        border: Border.all(color: Colors.grey[300]!),
-        borderRadius: BorderRadius.circular(8.0),
+        color: Colors.white,
+        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(12.0),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Format des données',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
+          const Row(
+            children: [
+              Icon(Icons.code, size: 20, color: Colors.black87),
+              SizedBox(width: 8),
+              Text(
+                'Format des données',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Sikapay envoie ces données en JSON via POST :',
-            style: TextStyle(fontSize: 14, color: Colors.black54),
+          Text(
+            'Sikapay envoie ces données en JSON via POST à votre URL de callback :',
+            style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(20.0),
             decoration: BoxDecoration(
-              color: Colors.black87,
-              borderRadius: BorderRadius.circular(6.0),
-              border: Border.all(color: Colors.grey[700]!),
+              color: const Color(0xFF1E1E1E),
+              borderRadius: BorderRadius.circular(8.0),
+              border: Border.all(color: Colors.grey.shade800),
             ),
             child: RichText(
               text: const TextSpan(
                 style: TextStyle(
                   fontFamily: 'monospace',
                   fontSize: 13,
-                  height: 1.5,
-                  color: Colors.white,
+                  height: 1.6,
+                  color: Color(0xFFD4D4D4),
                 ),
                 children: [
                   TextSpan(text: '{\n'),
-                  TextSpan(text: '  '),
-                  TextSpan(
-                    text: '"operator"',
-                    style: TextStyle(color: Colors.orange),
-                  ),
-                  TextSpan(text: ': '),
-                  TextSpan(
-                    text: '"mpesa"',
-                    style: TextStyle(color: Colors.green),
-                  ),
-                  TextSpan(text: ',\n'),
-                  TextSpan(text: '  '),
-                  TextSpan(
-                    text: '"amount"',
-                    style: TextStyle(color: Colors.orange),
-                  ),
-                  TextSpan(text: ': '),
-                  TextSpan(
-                    text: '2500',
-                    style: TextStyle(color: Colors.lightBlue),
-                  ),
-                  TextSpan(text: ',\n'),
-                  TextSpan(text: '  '),
-                  TextSpan(
-                    text: '"currency"',
-                    style: TextStyle(color: Colors.orange),
-                  ),
-                  TextSpan(text: ': '),
-                  TextSpan(
-                    text: '"KSH"',
-                    style: TextStyle(color: Colors.green),
-                  ),
-                  TextSpan(text: ',\n'),
-                  TextSpan(text: '  '),
-                  TextSpan(
-                    text: '"sender"',
-                    style: TextStyle(color: Colors.orange),
-                  ),
-                  TextSpan(text: ': '),
-                  TextSpan(
-                    text: '"254712345678"',
-                    style: TextStyle(color: Colors.green),
-                  ),
-                  TextSpan(text: ',\n'),
-                  TextSpan(text: '  '),
-                  TextSpan(
-                    text: '"reference"',
-                    style: TextStyle(color: Colors.orange),
-                  ),
-                  TextSpan(text: ': '),
-                  TextSpan(
-                    text: '"QK123456789"',
-                    style: TextStyle(color: Colors.green),
-                  ),
-                  TextSpan(text: ',\n'),
-                  TextSpan(text: '  '),
-                  TextSpan(
-                    text: '"timestamp"',
-                    style: TextStyle(color: Colors.orange),
-                  ),
-                  TextSpan(text: ': '),
-                  TextSpan(
-                    text: '"2024-09-25T14:45:00Z"',
-                    style: TextStyle(color: Colors.green),
-                  ),
-                  TextSpan(text: '\n'),
-                  TextSpan(text: '}'),
+                  TextSpan(text: '  "operator": ', style: TextStyle(color: Color(0xFF9CDCFE))),
+                  TextSpan(text: '"mpesa"', style: TextStyle(color: Color(0xFFCE9178))),
+                  TextSpan(text: ',\n  "amount": ', style: TextStyle(color: Color(0xFF9CDCFE))),
+                  TextSpan(text: '2500', style: TextStyle(color: Color(0xFFB5CEA8))),
+                  TextSpan(text: ',\n  "currency": ', style: TextStyle(color: Color(0xFF9CDCFE))),
+                  TextSpan(text: '"KSH"', style: TextStyle(color: Color(0xFFCE9178))),
+                  TextSpan(text: ',\n  "sender": ', style: TextStyle(color: Color(0xFF9CDCFE))),
+                  TextSpan(text: '"254712345678"', style: TextStyle(color: Color(0xFFCE9178))),
+                  TextSpan(text: ',\n  "reference": ', style: TextStyle(color: Color(0xFF9CDCFE))),
+                  TextSpan(text: '"QK123456789"', style: TextStyle(color: Color(0xFFCE9178))),
+                  TextSpan(text: ',\n  "timestamp": ', style: TextStyle(color: Color(0xFF9CDCFE))),
+                  TextSpan(text: '"2024-09-25T14:45:00Z"', style: TextStyle(color: Color(0xFFCE9178))),
+                  TextSpan(text: '\n}'),
                 ],
               ),
             ),
