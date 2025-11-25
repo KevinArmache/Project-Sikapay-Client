@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:provider/provider.dart';
+import 'package:myapp/providers/dashboard_provider.dart';
+import 'package:myapp/providers/profile_provider.dart';
 import 'package:myapp/screens/home_screen.dart';
 import 'package:myapp/screens/dashboard/dashboard_screen.dart';
 import 'package:myapp/widgets/main_app_screen.dart';
@@ -44,19 +47,25 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Sikapay',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-        scaffoldBackgroundColor: Colors.white,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => DashboardProvider()),
+        ChangeNotifierProvider(create: (_) => ProfileProvider()),
+      ],
+      child: MaterialApp(
+        title: 'Sikapay',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          primarySwatch: Colors.blue,
+          scaffoldBackgroundColor: Colors.white,
+        ),
+        // 🟢 Redirection vers la bonne page selon le token
+        home: MainWrapper(isLoggedIn: isLoggedIn),
+        routes: {
+          '/dashboard': (context) => const MyDashboardPage(),
+          '/settings': (context) => const SettingsConfigOperatorScreen(),
+        },
       ),
-      // 🟢 Redirection vers la bonne page selon le token
-      home: MainWrapper(isLoggedIn: isLoggedIn),
-      routes: {
-        '/dashboard': (context) => const MyDashboardPage(),
-        '/settings': (context) => const SettingsConfigOperatorScreen(),
-      },
     );
   }
 }

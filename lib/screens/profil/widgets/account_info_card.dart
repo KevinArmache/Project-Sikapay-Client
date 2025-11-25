@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'dart:io';
 
 class AccountInfoCard extends StatelessWidget {
   final Map<String, dynamic>? userInfo;
@@ -33,9 +34,16 @@ class AccountInfoCard extends StatelessWidget {
 
   /// Récupère le nom de l'appareil
   String _getDeviceName() {
-    // Sur mobile, on peut utiliser device_info_plus pour obtenir le vrai nom
-    // Pour l'instant, on retourne une valeur par défaut
-    return 'Mobile';
+    try {
+      if (Platform.isAndroid) return 'Android';
+      if (Platform.isIOS) return 'iOS';
+      if (Platform.isWindows) return 'Windows';
+      if (Platform.isMacOS) return 'macOS';
+      if (Platform.isLinux) return 'Linux';
+      return 'Web/Autre';
+    } catch (e) {
+      return 'Mobile';
+    }
   }
 
   /// Récupère la localisation (peut être récupérée depuis l'API ou les données utilisateur)

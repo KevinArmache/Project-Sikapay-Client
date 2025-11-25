@@ -120,9 +120,9 @@ class _MyAppBarState extends State<MyAppBar> {
       debugPrint("⚠️ Erreur rafraîchissement compteur: $e");
     }
 
-    // Programmer le prochain rafraîchissement (toutes les 1 seconde)
+    // Programmer le prochain rafraîchissement (toutes les 5 secondes)
     if (mounted) {
-      Future.delayed(const Duration(hours: 1), () {
+      Future.delayed(const Duration(seconds: 5), () {
         _refreshCounter();
       });
     }

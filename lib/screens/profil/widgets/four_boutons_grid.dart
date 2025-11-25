@@ -4,14 +4,14 @@ import '../../../utils/app_spacing.dart';
 class FourButtonsGrid extends StatelessWidget {
   final Function(int)? onTabChanged;
   final int totalTransactions;
-  final double totalVolume;
+  final String volumeText;
   final String memberSince;
 
   const FourButtonsGrid({
     super.key, 
     this.onTabChanged,
     this.totalTransactions = 0,
-    this.totalVolume = 0.0,
+    this.volumeText = '0 FC',
     this.memberSince = 'N/A',
   });
 
@@ -60,7 +60,7 @@ class FourButtonsGrid extends StatelessWidget {
           context,
           Icons.credit_card,
           "Volume total",
-          "${_formatAmount(totalVolume)} FC",
+          volumeText,
           Colors.transparent,
           Colors.black,
           1, // Index pour Historique (ou créer une nouvelle page)
